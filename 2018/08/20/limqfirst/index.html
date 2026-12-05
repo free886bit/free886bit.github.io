@@ -433,14 +433,14 @@
 <hr>
 <p>安装步骤很简单，但中间走了很多弯路，因此，主要记录一下那些曾经走过的弯路。</p>
 <ol>
-<li><p>新建项目时报错：<br>  npm WARN deprecated <a href="mailto:&#105;&#x73;&#x74;&#x61;&#x6e;&#x62;&#x75;&#108;&#45;&#x6c;&#105;&#98;&#45;&#104;&#111;&#111;&#x6b;&#64;&#49;&#46;&#x32;&#46;&#x31;">istanbul-lib-hook@1.2.1</a>: 1.2.0 should have<br>   been a major version bumpnpm ERR! Unexpected end of JSON input while parsing near ‘…registry.npm.taobao.o‘ npm ERR! A complete log of this run can be found in:npm ERR!     <br>  C:\Users\Admin\AppData\Roaming\npm-cache_logs\2018-06-08T14_01_13_067Z-debug.logPackage install failed, see above. 如下所示：</p>
+<li><p>新建项目时报错：<br>  npm WARN deprecated <a href="mailto:&#105;&#115;&#116;&#x61;&#x6e;&#x62;&#117;&#x6c;&#x2d;&#x6c;&#x69;&#x62;&#45;&#104;&#111;&#x6f;&#107;&#64;&#x31;&#x2e;&#50;&#46;&#x31;">istanbul-lib-hook@1.2.1</a>: 1.2.0 should have<br>   been a major version bumpnpm ERR! Unexpected end of JSON input while parsing near ‘…registry.npm.taobao.o‘ npm ERR! A complete log of this run can be found in:npm ERR!     <br>  C:\Users\Admin\AppData\Roaming\npm-cache_logs\2018-06-08T14_01_13_067Z-debug.logPackage install failed, see above. 如下所示：</p>
 <p>解决方法：网上查找的一般是说运行：<code>npm cache clean --force</code>，但清除缓存之后，再次新建项目，还是报这个错。然后根据提示信息，取消了淘宝镜像，问题解决。</p>
 <p>取消淘宝镜像：</p>
 <figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">npm config delete registry</span><br><span class="line">npm config delete disturl</span><br></pre></td></tr></table></figure>
 
 <p>运行 <code>npm config edit</code> 可看到 registry 中已经变成了默认镜像。参考：设置和取消淘宝镜像 </p>
 </li>
-<li><p>新建项目时报的警告：npm WARN optional SKIPPING OPTIONAL DEPENDENCY: <a href="mailto:&#x66;&#115;&#x65;&#x76;&#101;&#110;&#116;&#x73;&#x40;&#49;&#x2e;&#x32;&#46;&#52;">fsevents@1.2.4</a> (node_modules\fsevents):npm WARN notsup SKIPPING OPTIONAL DEPENDENCY: Unsupported platform for <a href="mailto:&#x66;&#x73;&#x65;&#118;&#101;&#110;&#116;&#115;&#x40;&#49;&#46;&#x32;&#x2e;&#x34;">fsevents@1.2.4</a>: wanted {“os”:”darwin”,”arch”:”any”} (current: {“os”:”win32”,”arch”:”x64”}) ‘git‘ 不是内部或外部命令，也不是可运行的程序或批处理文件。 安装git插件</p>
+<li><p>新建项目时报的警告：npm WARN optional SKIPPING OPTIONAL DEPENDENCY: <a href="mailto:&#x66;&#115;&#x65;&#x76;&#x65;&#x6e;&#116;&#115;&#64;&#x31;&#46;&#50;&#46;&#52;">fsevents@1.2.4</a> (node_modules\fsevents):npm WARN notsup SKIPPING OPTIONAL DEPENDENCY: Unsupported platform for <a href="mailto:&#x66;&#115;&#x65;&#118;&#101;&#x6e;&#116;&#115;&#x40;&#49;&#x2e;&#x32;&#x2e;&#52;">fsevents@1.2.4</a>: wanted {“os”:”darwin”,”arch”:”any”} (current: {“os”:”win32”,”arch”:”x64”}) ‘git‘ 不是内部或外部命令，也不是可运行的程序或批处理文件。 安装git插件</p>
 </li>
 <li><p>卸载 angular, 因为反反复复卸载重装了好几次 angular, 因此也记录一下卸载过程吧。</p>
 <figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">npm uninstall -g angular-cli </span><br><span class="line">npm uninstall -g @angular/cli</span><br><span class="line">npm cache clean  </span><br></pre></td></tr></table></figure>
