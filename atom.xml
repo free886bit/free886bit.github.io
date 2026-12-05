@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <author>
+    <name>Limq</name>
+  </author>
+  <generator uri="https://hexo.io/">Hexo</generator>
+  <id>https://limqvip.github.io/</id>
+  <link href="https://limqvip.github.io/" rel="alternate"/>
+  <link href="https://limqvip.github.io/atom.xml" rel="self"/>
+  <rights>All rights reserved 2026, Limq</rights>
+  <title>stone</title>
+  <updated>2026-12-04T02:22:21.000Z</updated>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="-agent -ai" scheme="https://limqvip.github.io/categories/agent-ai/"/>
+    <category term="ai" scheme="https://limqvip.github.io/tags/ai/"/>
+    <category term="agent" scheme="https://limqvip.github.io/tags/agent/"/>
+    <category term="gpt" scheme="https://limqvip.github.io/tags/gpt/"/>
+    <id>https://limqvip.github.io/2026/12/04/agent/</id>
+    <link href="https://limqvip.github.io/2026/12/04/agent/"/>
+    <published>2026-12-04T02:22:21.000Z</published>
+    <summary>
+      <![CDATA[<h1 id="现在进入了AI时代"><a href="#现在进入了AI时代" class="headerlink"]]>
+    </summary>
+    <title>agent</title>
+    <updated>2026-12-04T02:22:21.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <id>https://limqvip.github.io/2026/12/02/myfist/</id>
+    <link href="https://limqvip.github.io/2026/12/02/myfist/"/>
+    <published>2026-12-02T03:43:06.000Z</published>
+    <title>myfist</title>
+    <updated>2026-12-02T03:43:06.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="语言艺术" scheme="https://limqvip.github.io/categories/%E8%AF%AD%E8%A8%80%E8%89%BA%E6%9C%AF/"/>
+    <category term="语言艺术" scheme="https://limqvip.github.io/tags/%E8%AF%AD%E8%A8%80%E8%89%BA%E6%9C%AF/"/>
+    <id>https://limqvip.github.io/2019/12/07/yuyanyishu/</id>
+    <link href="https://limqvip.github.io/2019/12/07/yuyanyishu/"/>
+    <published>2019-12-07T04:56:17.000Z</published>
+    <summary>
+      <![CDATA[<p>课程：管理者语言艺术</p>
+<p>课程讲师：李真顺教授</p>
+<p>简介：李真顺，中国第一位持证演说家、中国名人演说家协会副主席、卫视网播音指导、语言教学专家、国语水平“一级甲等”,]]>
+    </summary>
+    <title>《管理者语言艺术》课程笔记</title>
+    <updated>2019-12-07T04:56:17.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="洞察力" scheme="https://limqvip.github.io/categories/%E6%B4%9E%E5%AF%9F%E5%8A%9B/"/>
+    <category term="学习" scheme="https://limqvip.github.io/tags/%E5%AD%A6%E4%B9%A0/"/>
+    <id>https://limqvip.github.io/2019/12/07/leaning/</id>
+    <link href="https://limqvip.github.io/2019/12/07/leaning/"/>
+    <published>2019-12-07T04:16:51.000Z</published>
+    <summary>
+      <![CDATA[<p>主题：面向未来好好学习<br>课程讲师：成甲<br>成甲，主业是做景区设计咨询，2009年联合创办了北京京都风景生态旅游规划设计院，并担任常务副院长。曾多次受邀在清华MBA、第九学院、多角度沙龙、中国惠普、埃森哲、中国人寿集团等机构团队进行演讲，做关于个人时间管理、知识管理]]>
+    </summary>
+    <title>《面向未来-好好学习》课程笔记</title>
+    <updated>2019-12-07T04:16:51.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <id>https://limqvip.github.io/2019/11/08/book/</id>
+    <link href="https://limqvip.github.io/2019/11/08/book/"/>
+    <published>2019-11-08T05:19:17.000Z</published>
+    <title>book</title>
+    <updated>2019-11-08T05:19:17.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="学习 | Study" scheme="https://limqvip.github.io/categories/%E5%AD%A6%E4%B9%A0-Study/"/>
+    <id>https://limqvip.github.io/2019/11/08/Windows-cmd-bat/</id>
+    <link href="https://limqvip.github.io/2019/11/08/Windows-cmd-bat/"/>
+    <published>2019-11-08T01:22:32.000Z</published>
+    <summary>在Windows中善用批处理可以简化很多重复工作</summary>
+    <title>Windows批处理(cmd/bat)常用命令小结</title>
+    <updated>2026-12-05T03:03:58.622Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="读书笔记" scheme="https://limqvip.github.io/categories/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/"/>
+    <category term="读书笔记" scheme="https://limqvip.github.io/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/"/>
+    <id>https://limqvip.github.io/2019/08/23/yuedu/</id>
+    <link href="https://limqvip.github.io/2019/08/23/yuedu/"/>
+    <published>2019-08-23T06:29:08.000Z</published>
+    <summary>
+      <![CDATA[<p>阅读书单</p>
+<p>《卓有成效的管理者》–美 彼得 德鲁克</p>
+<p>《金字塔原理》–美芭芭拉 明托]]>
+    </summary>
+    <title>读书笔记</title>
+    <updated>2019-08-23T06:29:08.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="基金基础" scheme="https://limqvip.github.io/categories/%E5%9F%BA%E9%87%91%E5%9F%BA%E7%A1%80/"/>
+    <category term="基金基础" scheme="https://limqvip.github.io/tags/%E5%9F%BA%E9%87%91%E5%9F%BA%E7%A1%80/"/>
+    <id>https://limqvip.github.io/2019/08/23/fu-base/</id>
+    <link href="https://limqvip.github.io/2019/08/23/fu-base/"/>
+    <published>2019-08-23T05:23:31.000Z</published>
+    <summary>
+      <![CDATA[<h3 id="中国结算开放式基金新版系统管理人数据接口规范"><a href="#中国结算开放式基金新版系统管理人数据接口规范" class="headerlink"]]>
+    </summary>
+    <title>基金基础知识</title>
+    <updated>2019-08-23T05:23:31.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="网址导航" scheme="https://limqvip.github.io/categories/%E7%BD%91%E5%9D%80%E5%AF%BC%E8%88%AA/"/>
+    <category term="网址导航" scheme="https://limqvip.github.io/tags/%E7%BD%91%E5%9D%80%E5%AF%BC%E8%88%AA/"/>
+    <id>https://limqvip.github.io/2019/08/23/wzdh/</id>
+    <link href="https://limqvip.github.io/2019/08/23/wzdh/"/>
+    <published>2019-08-23T02:35:12.000Z</published>
+    <summary>
+      <![CDATA[<h4 id="工作常用"><a href="#工作常用" class="headerlink" title="工作常用"></a>工作常用</h4><p><a href="http://www.baidu.com/">百度</a> - 查询   <a]]>
+    </summary>
+    <title>网址导航</title>
+    <updated>2019-08-23T02:35:12.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="workhe" scheme="https://limqvip.github.io/categories/workhe/"/>
+    <category term="work" scheme="https://limqvip.github.io/tags/work/"/>
+    <id>https://limqvip.github.io/2019/08/22/bbc-md/</id>
+    <link href="https://limqvip.github.io/2019/08/22/bbc-md/"/>
+    <published>2019-08-22T07:34:14.000Z</published>
+    <summary>
+      <![CDATA[<h3 id="上班第一小时要做的-8-件事"><a href="#上班第一小时要做的-8-件事" class="headerlink" title="上班第一小时要做的 8 件事"></a><strong>上班第一小时要做的 8]]>
+    </summary>
+    <title>上班第一小时要做的 8 件事</title>
+    <updated>2019-08-22T07:34:14.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <id>https://limqvip.github.io/2018/10/30/yingyucigencizhuijiyidaquan/</id>
+    <link href="https://limqvip.github.io/2018/10/30/yingyucigencizhuijiyidaquan/"/>
+    <published>2018-10-30T05:29:27.000Z</published>
+    <summary>
+      <![CDATA[<p><strong>英语词根词缀记忆大全</strong></p>
+<p><strong>第一部分</strong>]]>
+    </summary>
+    <title>yingyucigencizhuijiyidaquan</title>
+    <updated>2018-10-30T05:29:27.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <id>https://limqvip.github.io/2018/10/29/tongdengxuelicihui/</id>
+    <link href="https://limqvip.github.io/2018/10/29/tongdengxuelicihui/"/>
+    <published>2018-10-29T09:57:52.000Z</published>
+    <summary>
+      <![CDATA[<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>英</th>
+<th>汉</th>
+<th>词性</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>abandon</td>
+<td>放弃，抛弃，离弃</td>]]>
+    </summary>
+    <title>tongdengxuelicihui</title>
+    <updated>2018-10-29T09:57:52.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <id>https://limqvip.github.io/2018/10/29/yingyuciyuandaquan/</id>
+    <link href="https://limqvip.github.io/2018/10/29/yingyuciyuandaquan/"/>
+    <published>2018-10-29T08:31:57.000Z</published>
+    <summary>
+      <![CDATA[<p>来自英语词源入门知识<a]]>
+    </summary>
+    <title>yingyuciyuandaquan</title>
+    <updated>2018-10-29T08:31:57.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="English" scheme="https://limqvip.github.io/categories/English/"/>
+    <category term="T1" scheme="https://limqvip.github.io/categories/English/T1/"/>
+    <category term="收藏" scheme="https://limqvip.github.io/tags/%E6%94%B6%E8%97%8F/"/>
+    <category term="文章" scheme="https://limqvip.github.io/tags/%E6%96%87%E7%AB%A0/"/>
+    <id>https://limqvip.github.io/2018/10/23/Englishiroot/</id>
+    <link href="https://limqvip.github.io/2018/10/23/Englishiroot/"/>
+    <published>2018-10-23T02:51:47.000Z</published>
+    <summary>
+      <![CDATA[<h1 id="第一部分-英语词根的基本知识"><a href="#第一部分-英语词根的基本知识" class="headerlink" title="第一部分 英语词根的基本知识"></a>第一部分]]>
+    </summary>
+    <title>Englishiroot</title>
+    <updated>2018-10-23T02:51:47.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="FreeBSD" scheme="https://limqvip.github.io/categories/FreeBSD/"/>
+    <category term="FreeBSD" scheme="https://limqvip.github.io/tags/FreeBSD/"/>
+    <id>https://limqvip.github.io/2018/09/20/freebsdinstall-md/</id>
+    <link href="https://limqvip.github.io/2018/09/20/freebsdinstall-md/"/>
+    <published>2018-09-20T08:43:43.000Z</published>
+    <summary>
+      <![CDATA[<p>ssh 172.16.210.128</p>
+<ol>
+<li><h4 id="不通用户获得-su-权限FreeBSD系统下su-sorry的解决办法"><a href="#不通用户获得-su-权限FreeBSD系统下su-sorry的解决办法"]]>
+    </summary>
+    <title>freebsdinstall.md</title>
+    <updated>2018-09-20T08:43:43.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <id>https://limqvip.github.io/2018/08/31/debian-install/</id>
+    <link href="https://limqvip.github.io/2018/08/31/debian-install/"/>
+    <published>2018-08-31T11:45:45.000Z</published>
+    <summary>
+      <![CDATA[<h1 id="制作-Debian-安装-U-盘"><a href="#制作-Debian-安装-U-盘" class="headerlink" title="制作 Debian 安装 U 盘"></a>制作 Debian 安装 U 盘</h1><p>用 Debian8]]>
+    </summary>
+    <title>debian-install</title>
+    <updated>2018-08-31T11:45:45.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <id>https://limqvip.github.io/2018/08/31/Debian-mysql-peizhi/</id>
+    <link href="https://limqvip.github.io/2018/08/31/Debian-mysql-peizhi/"/>
+    <published>2018-08-31T11:45:45.000Z</published>
+    <summary>
+      <![CDATA[<h3 id="Debian下MySQL配置"><a href="#Debian下MySQL配置" class="headerlink" title="Debian下MySQL配置"></a>Debian下MySQL配置</h3><h4 id="1-修改MySQL的口令"><a]]>
+    </summary>
+    <title>Debian-Mysq配置</title>
+    <updated>2018-08-31T11:45:45.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="English" scheme="https://limqvip.github.io/categories/English/"/>
+    <category term="T1" scheme="https://limqvip.github.io/categories/English/T1/"/>
+    <category term="收藏" scheme="https://limqvip.github.io/tags/%E6%94%B6%E8%97%8F/"/>
+    <category term="文章" scheme="https://limqvip.github.io/tags/%E6%96%87%E7%AB%A0/"/>
+    <id>https://limqvip.github.io/2018/08/26/kaoyancihui/</id>
+    <link href="https://limqvip.github.io/2018/08/26/kaoyancihui/"/>
+    <published>2018-08-26T13:57:26.000Z</published>
+    <summary>
+      <![CDATA[<h1 id="1hour"><a href="#1hour" class="headerlink"]]>
+    </summary>
+    <title>kaoyancihui</title>
+    <updated>2018-08-26T13:57:26.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="文章收藏" scheme="https://limqvip.github.io/categories/%E6%96%87%E7%AB%A0%E6%94%B6%E8%97%8F/"/>
+    <category term="技术类" scheme="https://limqvip.github.io/categories/%E6%96%87%E7%AB%A0%E6%94%B6%E8%97%8F/%E6%8A%80%E6%9C%AF%E7%B1%BB/"/>
+    <category term="收藏" scheme="https://limqvip.github.io/tags/%E6%94%B6%E8%97%8F/"/>
+    <category term="文章" scheme="https://limqvip.github.io/tags/%E6%96%87%E7%AB%A0/"/>
+    <id>https://limqvip.github.io/2018/08/25/jishuwenzhangshoucang/</id>
+    <link href="https://limqvip.github.io/2018/08/25/jishuwenzhangshoucang/"/>
+    <published>2018-08-25T14:46:05.000Z</published>
+    <summary>技术文章收藏; 技术文章收藏。</summary>
+    <title>技术文章收藏</title>
+    <updated>2018-08-25T14:46:05.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Limq</name>
+    </author>
+    <category term="English" scheme="https://limqvip.github.io/categories/English/"/>
+    <category term="T1" scheme="https://limqvip.github.io/categories/English/T1/"/>
+    <category term="收藏" scheme="https://limqvip.github.io/tags/%E6%94%B6%E8%97%8F/"/>
+    <category term="文章" scheme="https://limqvip.github.io/tags/%E6%96%87%E7%AB%A0/"/>
+    <id>https://limqvip.github.io/2018/08/25/jichucihui/</id>
+    <link href="https://limqvip.github.io/2018/08/25/jichucihui/"/>
+    <published>2018-08-25T14:46:05.000Z</published>
+    <summary>
+      <![CDATA[<table>
+<thead>
+<tr>
+<th>词汇</th>
+<th>词汇</th>
+<th>词汇</th>
+<th>词汇</th>
+<th>词汇</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a 一个</td>
+<td>able 能…的</td>]]>
+    </summary>
+    <title>词汇基础</title>
+    <updated>2018-08-25T14:46:05.000Z</updated>
+  </entry>
+</feed>
