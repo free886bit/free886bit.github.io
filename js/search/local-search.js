@@ -149,8 +149,11 @@ class LocalSearch {
         return left.start - right.start
       })
 
-      // Select top N slices in content
+      // __btf_guard: 高频词保护 —— 先裁剪再排序，避免上千切片参与排序造成卡死
       const upperBound = parseInt(this.top_n_per_article, 10)
+      if (slicesOfContent.length > 40) {
+        slicesOfContent.length = 40
+      }
       if (upperBound >= 0) {
         slicesOfContent = slicesOfContent.slice(0, upperBound)
       }
@@ -305,6 +308,8 @@ window.addEventListener('load', () => {
     }
 
     // Add numbering to items
+    // __btf_guard2: 渐进渲染 —— 先输出前 30 条，其余分批追加，避免一次性注入海量 DOM 卡死主线程
+    const CHUNK = 30
     const numberedItems = itemsToDisplay.map((result, index) => {
       const itemNumber = enablePagination
         ? currentPage * hitsPerPage + index + 1
@@ -315,7 +320,21 @@ window.addEventListener('load', () => {
       )
     })
 
-    $results.innerHTML = `<ol class="search-result-list">${numberedItems.join('')}</ol>`
+    const renderToken = (renderResults.__token = (renderResults.__token || 0) + 1)
+    $results.innerHTML = `<ol class="search-result-list">${numberedItems.slice(0, CHUNK).join('')}</ol>`
+    if (numberedItems.length > CHUNK) {
+      const $list = $results.querySelector('.search-result-list')
+      let cursor = CHUNK
+      const appendChunk = () => {
+        if (renderResults.__token !== renderToken) return
+        const frag = document.createElement('div')
+        frag.innerHTML = numberedItems.slice(cursor, cursor + CHUNK).join('')
+        while (frag.firstChild) $list.appendChild(frag.firstChild)
+        cursor += CHUNK
+        if (cursor < numberedItems.length) setTimeout(appendChunk, 16)
+      }
+      setTimeout(appendChunk, 16)
+    }
 
     // Update stats
     const displayCount = enablePagination ? currentResultItems.length : resultItems.length
