@@ -9,7 +9,25 @@
   <link href="https://www.stonegit.dpdns.org/atom.xml" rel="self"/>
   <rights>All rights reserved 2026, stonegit</rights>
   <title>stone</title>
-  <updated>2026-12-04T02:22:21.000Z</updated>
+  <updated>2026-12-08T09:20:00.754Z</updated>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="思考" scheme="https://www.stonegit.dpdns.org/categories/%E6%80%9D%E8%80%83/"/>
+    <category term="AI" scheme="https://www.stonegit.dpdns.org/tags/AI/"/>
+    <category term="学习方法" scheme="https://www.stonegit.dpdns.org/tags/%E5%AD%A6%E4%B9%A0%E6%96%B9%E6%B3%95/"/>
+    <category term="认知" scheme="https://www.stonegit.dpdns.org/tags/%E8%AE%A4%E7%9F%A5/"/>
+    <id>https://www.stonegit.dpdns.org/2026/12/08/ai-cognition/</id>
+    <link href="https://www.stonegit.dpdns.org/2026/12/08/ai-cognition/"/>
+    <published>2026-12-08T09:18:00.000Z</published>
+    <summary>
+      <![CDATA[<h1 id="AI-认知：比会用更重要的，是知道它不会什么"><a href="#AI-认知：比会用更重要的，是知道它不会什么" class="headerlink" title="AI 认知：比会用更重要的，是知道它不会什么"></a>AI 认知：比会用更重要的，是知道它不会什么</h1><p>学 AI，多数人从工具起步：哪个模型更强、哪个提示词更好。工具当然重要，但决定你能走多远的，是一份清醒的<strong>认知地图</strong>。地图错了，越努力越偏。</p>
+<h2 id="一、它是在预测，不是在理解"><a href="#一、它是在预测，不是在理解" class="headerlink" title="一、它是在预测，不是在理解"></a>一、它是在预测，不是在理解</h2><p>大模型的本质是”给定上文，预测下一个词”。它没有事实数据库，只有压进参数里的概率分布。这解释了两件看似矛盾的事：它能在陌生领域流畅输出，也会在简单事实上信口开河——<strong>流畅与正确无关</strong>，这是最容易踩的坑。</p>]]>
+    </summary>
+    <title>AI 认知：比会用更重要的，是知道它不会什么</title>
+    <updated>2026-12-08T09:20:00.754Z</updated>
+  </entry>
   <entry>
     <author>
       <name>stonegit</name>
@@ -295,35 +313,6 @@
     <published>2018-08-25T14:46:05.000Z</published>
     <summary>技术文章收藏; 技术文章收藏。</summary>
     <title>技术文章收藏</title>
-    <updated>2018-08-25T14:46:05.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="English" scheme="https://www.stonegit.dpdns.org/categories/English/"/>
-    <category term="T1" scheme="https://www.stonegit.dpdns.org/categories/English/T1/"/>
-    <category term="收藏" scheme="https://www.stonegit.dpdns.org/tags/%E6%94%B6%E8%97%8F/"/>
-    <category term="文章" scheme="https://www.stonegit.dpdns.org/tags/%E6%96%87%E7%AB%A0/"/>
-    <id>https://www.stonegit.dpdns.org/2018/08/25/jichucihui/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/08/25/jichucihui/"/>
-    <published>2018-08-25T14:46:05.000Z</published>
-    <summary>
-      <![CDATA[<table>
-<thead>
-<tr>
-<th>词汇</th>
-<th>词汇</th>
-<th>词汇</th>
-<th>词汇</th>
-<th>词汇</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>a 一个</td>
-<td>able 能…的</td>]]>
-    </summary>
-    <title>词汇基础</title>
     <updated>2018-08-25T14:46:05.000Z</updated>
   </entry>
 </feed>
