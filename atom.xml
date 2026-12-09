@@ -10,7 +10,264 @@
   <rights>All rights reserved 2026, stonegit</rights>
   <subtitle>stonegit 的技术笔记 —— 记录 AI、Linux、Git 与读书</subtitle>
   <title>stone</title>
-  <updated>2026-12-08T09:20:00.754Z</updated>
+  <updated>2026-12-08T22:44:32.000Z</updated>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="高可用" scheme="https://www.stonegit.dpdns.org/tags/%E9%AB%98%E5%8F%AF%E7%94%A8/"/>
+    <category term="运维" scheme="https://www.stonegit.dpdns.org/tags/%E8%BF%90%E7%BB%B4/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/home-server-ha/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/home-server-ha/"/>
+    <published>2026-12-09T04:16:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="高可用不是多装一套容器"><a href="#高可用不是多装一套容器" class="headerlink"]]>
+    </summary>
+    <title>家庭服务器高可用架构设计</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Navidrome" scheme="https://www.stonegit.dpdns.org/tags/Navidrome/"/>
+    <category term="音乐" scheme="https://www.stonegit.dpdns.org/tags/%E9%9F%B3%E4%B9%90/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/navidrome-server/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/navidrome-server/"/>
+    <published>2026-12-09T04:15:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="设计目标"><a href="#设计目标" class="headerlink" title="设计目标"></a>设计目标</h2><p>将个人合法拥有的音乐和有声书集中管理，通过兼容 Subsonic API 的客户端播放。Navidrome]]>
+    </summary>
+    <title>Navidrome 私有音乐服务器搭建</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Docker" scheme="https://www.stonegit.dpdns.org/tags/Docker/"/>
+    <category term="Jellyfin" scheme="https://www.stonegit.dpdns.org/tags/Jellyfin/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/jellyfin-server/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/jellyfin-server/"/>
+    <published>2026-12-09T04:14:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="服务定位"><a href="#服务定位" class="headerlink" title="服务定位"></a>服务定位</h2><p>Jellyfin]]>
+    </summary>
+    <title>Jellyfin 家庭影音服务器搭建</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Linux" scheme="https://www.stonegit.dpdns.org/tags/Linux/"/>
+    <category term="网络安全" scheme="https://www.stonegit.dpdns.org/tags/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/home-security/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/home-security/"/>
+    <published>2026-12-09T04:13:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="轻量化安全体系"><a href="#轻量化安全体系" class="headerlink"]]>
+    </summary>
+    <title>基于开源软件建设家庭网络安全中心</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="DNS" scheme="https://www.stonegit.dpdns.org/tags/DNS/"/>
+    <category term="网络安全" scheme="https://www.stonegit.dpdns.org/tags/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/dns-security/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/dns-security/"/>
+    <published>2026-12-09T04:12:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="DNS-安全的三层目标"><a href="#DNS-安全的三层目标" class="headerlink" title="DNS 安全的三层目标"></a>DNS 安全的三层目标</h2><p>解析可用性、传输隐私和恶意域名过滤是不同目标。加密 DNS]]>
+    </summary>
+    <title>家庭网络 DNS 安全与隐私保护</title>
+    <updated>2026-12-09T06:58:33.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="DNS" scheme="https://www.stonegit.dpdns.org/tags/DNS/"/>
+    <category term="AdGuard Home" scheme="https://www.stonegit.dpdns.org/tags/AdGuard-Home/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/adguard-home/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/adguard-home/"/>
+    <published>2026-12-09T04:11:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="原理与边界"><a href="#原理与边界" class="headerlink" title="原理与边界"></a>原理与边界</h2><p>AdGuard Home 在 DNS]]>
+    </summary>
+    <title>AdGuard Home 家庭网络广告过滤</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Linux" scheme="https://www.stonegit.dpdns.org/tags/Linux/"/>
+    <category term="网络迁移" scheme="https://www.stonegit.dpdns.org/tags/%E7%BD%91%E7%BB%9C%E8%BF%81%E7%A7%BB/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/network-profile-switch/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/network-profile-switch/"/>
+    <published>2026-12-09T04:10:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="需求与边界"><a href="#需求与边界" class="headerlink"]]>
+    </summary>
+    <title>Linux 双网段智能切换工具设计</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Docker" scheme="https://www.stonegit.dpdns.org/tags/Docker/"/>
+    <category term="备份" scheme="https://www.stonegit.dpdns.org/tags/%E5%A4%87%E4%BB%BD/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/docker-backup/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/docker-backup/"/>
+    <published>2026-12-09T04:09:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="备份对象"><a href="#备份对象" class="headerlink" title="备份对象"></a>备份对象</h2><p>镜像、容器配置和持久化数据是三个不同的对象。<code>docker commit</code>]]>
+    </summary>
+    <title>Docker 容器备份与灾难恢复</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="监控" scheme="https://www.stonegit.dpdns.org/tags/%E7%9B%91%E6%8E%A7/"/>
+    <category term="Shell" scheme="https://www.stonegit.dpdns.org/tags/Shell/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/linux-monitoring/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/linux-monitoring/"/>
+    <published>2026-12-09T04:08:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="监控设计"><a href="#监控设计" class="headerlink"]]>
+    </summary>
+    <title>Linux 服务器自动化监控系统</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Linux" scheme="https://www.stonegit.dpdns.org/tags/Linux/"/>
+    <category term="systemd" scheme="https://www.stonegit.dpdns.org/tags/systemd/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/systemd-network-service/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/systemd-network-service/"/>
+    <published>2026-12-09T04:07:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="为什么使用-oneshot"><a href="#为什么使用-oneshot" class="headerlink" title="为什么使用 oneshot"></a>为什么使用 oneshot</h2><p>macvlan]]>
+    </summary>
+    <title>systemd 网络服务自动启动实践</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Linux" scheme="https://www.stonegit.dpdns.org/tags/Linux/"/>
+    <category term="路由" scheme="https://www.stonegit.dpdns.org/tags/%E8%B7%AF%E7%94%B1/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/dual-nic-routing/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/dual-nic-routing/"/>
+    <published>2026-12-09T04:06:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="故障现象"><a href="#故障现象" class="headerlink" title="故障现象"></a>故障现象</h2><p>一台服务器同时连接有线和无线网络，两张网卡处于同一 IPv4]]>
+    </summary>
+    <title>Linux 双网卡路由优先级配置</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="macvlan" scheme="https://www.stonegit.dpdns.org/tags/macvlan/"/>
+    <category term="Linux" scheme="https://www.stonegit.dpdns.org/tags/Linux/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/macvlan-host-access/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/macvlan-host-access/"/>
+    <published>2026-12-09T04:05:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="问题现象"><a href="#问题现象" class="headerlink" title="问题现象"></a>问题现象</h2><p>容器拥有独立局域网 IP，其他电脑可以访问，唯独 Docker 宿主机访问超时。这是实际遇到过的 macvlan]]>
+    </summary>
+    <title>macvlan 网络原理及宿主机通信解决方案</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="OpenWrt" scheme="https://www.stonegit.dpdns.org/tags/OpenWrt/"/>
+    <category term="性能" scheme="https://www.stonegit.dpdns.org/tags/%E6%80%A7%E8%83%BD/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/router-cost-performance/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/router-cost-performance/"/>
+    <published>2026-12-09T04:04:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="比较对象"><a href="#比较对象" class="headerlink" title="比较对象"></a>比较对象</h2><p>容器方案复用现有服务器；独立路由器拥有专用网口、无线芯片及独立启动环境。两者的优劣取决于网络角色，而非单纯 CPU]]>
+    </summary>
+    <title>Docker 与独立 OpenWrt 路由器性能及成本对比</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Docker" scheme="https://www.stonegit.dpdns.org/tags/Docker/"/>
+    <category term="OpenWrt" scheme="https://www.stonegit.dpdns.org/tags/OpenWrt/"/>
+    <category term="macvlan" scheme="https://www.stonegit.dpdns.org/tags/macvlan/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/openwrt-container/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/openwrt-container/"/>
+    <published>2026-12-09T04:03:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="容器与固件的区别"><a href="#容器与固件的区别" class="headerlink" title="容器与固件的区别"></a>容器与固件的区别</h2><p>OpenWrt 用户空间可以运行在 Linux]]>
+    </summary>
+    <title>Docker 容器化部署 OpenWrt</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="Debian" scheme="https://www.stonegit.dpdns.org/tags/Debian/"/>
+    <category term="Docker" scheme="https://www.stonegit.dpdns.org/tags/Docker/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/debian-docker/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/debian-docker/"/>
+    <published>2026-12-09T04:02:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="安装前准备"><a href="#安装前准备" class="headerlink" title="安装前准备"></a>安装前准备</h2><p>选择仍受安全支持的 Debian 系统，确认 CPU]]>
+    </summary>
+    <title>Debian 13 Docker 环境搭建</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>stonegit</name>
+    </author>
+    <category term="家庭服务器与网络运维" scheme="https://www.stonegit.dpdns.org/categories/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E%E7%BD%91%E7%BB%9C%E8%BF%90%E7%BB%B4/"/>
+    <category term="家庭服务器" scheme="https://www.stonegit.dpdns.org/tags/%E5%AE%B6%E5%BA%AD%E6%9C%8D%E5%8A%A1%E5%99%A8/"/>
+    <category term="网络架构" scheme="https://www.stonegit.dpdns.org/tags/%E7%BD%91%E7%BB%9C%E6%9E%B6%E6%9E%84/"/>
+    <id>https://www.stonegit.dpdns.org/home-lab/home-server-architecture/</id>
+    <link href="https://www.stonegit.dpdns.org/home-lab/home-server-architecture/"/>
+    <published>2026-12-09T04:01:00.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="为什么要建设家庭服务器"><a href="#为什么要建设家庭服务器" class="headerlink"]]>
+    </summary>
+    <title>家庭服务器集群总体架构设计</title>
+    <updated>2026-12-08T22:44:32.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>stonegit</name>
@@ -72,248 +329,5 @@
     </summary>
     <title>《管理者语言艺术》课程笔记</title>
     <updated>2019-12-07T04:56:17.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="洞察力" scheme="https://www.stonegit.dpdns.org/categories/%E6%B4%9E%E5%AF%9F%E5%8A%9B/"/>
-    <category term="学习" scheme="https://www.stonegit.dpdns.org/tags/%E5%AD%A6%E4%B9%A0/"/>
-    <id>https://www.stonegit.dpdns.org/2019/12/07/leaning/</id>
-    <link href="https://www.stonegit.dpdns.org/2019/12/07/leaning/"/>
-    <published>2019-12-07T04:16:51.000Z</published>
-    <summary>
-      <![CDATA[<p>主题：面向未来好好学习<br>课程讲师：成甲<br>成甲，主业是做景区设计咨询，2009年联合创办了北京京都风景生态旅游规划设计院，并担任常务副院长。曾多次受邀在清华MBA、第九学院、多角度沙龙、中国惠普、埃森哲、中国人寿集团等机构团队进行演讲，做关于个人时间管理、知识管理]]>
-    </summary>
-    <title>《面向未来-好好学习》课程笔记</title>
-    <updated>2019-12-07T04:16:51.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <id>https://www.stonegit.dpdns.org/2019/11/08/book/</id>
-    <link href="https://www.stonegit.dpdns.org/2019/11/08/book/"/>
-    <published>2019-11-08T05:19:17.000Z</published>
-    <title>book</title>
-    <updated>2019-11-08T05:19:17.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="学习 | Study" scheme="https://www.stonegit.dpdns.org/categories/%E5%AD%A6%E4%B9%A0-Study/"/>
-    <id>https://www.stonegit.dpdns.org/2019/11/08/Windows-cmd-bat/</id>
-    <link href="https://www.stonegit.dpdns.org/2019/11/08/Windows-cmd-bat/"/>
-    <published>2019-11-08T01:22:32.000Z</published>
-    <summary>在Windows中善用批处理可以简化很多重复工作</summary>
-    <title>Windows批处理(cmd/bat)常用命令小结</title>
-    <updated>2026-12-05T03:03:58.622Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="读书笔记" scheme="https://www.stonegit.dpdns.org/categories/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/"/>
-    <category term="读书笔记" scheme="https://www.stonegit.dpdns.org/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/"/>
-    <id>https://www.stonegit.dpdns.org/2019/08/23/yuedu/</id>
-    <link href="https://www.stonegit.dpdns.org/2019/08/23/yuedu/"/>
-    <published>2019-08-23T06:29:08.000Z</published>
-    <summary>
-      <![CDATA[<p>阅读书单</p>
-<p>《卓有成效的管理者》–美 彼得 德鲁克</p>
-<p>《金字塔原理》–美芭芭拉 明托]]>
-    </summary>
-    <title>读书笔记</title>
-    <updated>2019-08-23T06:29:08.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="基金基础" scheme="https://www.stonegit.dpdns.org/categories/%E5%9F%BA%E9%87%91%E5%9F%BA%E7%A1%80/"/>
-    <category term="基金基础" scheme="https://www.stonegit.dpdns.org/tags/%E5%9F%BA%E9%87%91%E5%9F%BA%E7%A1%80/"/>
-    <id>https://www.stonegit.dpdns.org/2019/08/23/fu-base/</id>
-    <link href="https://www.stonegit.dpdns.org/2019/08/23/fu-base/"/>
-    <published>2019-08-23T05:23:31.000Z</published>
-    <summary>
-      <![CDATA[<h3 id="中国结算开放式基金新版系统管理人数据接口规范"><a href="#中国结算开放式基金新版系统管理人数据接口规范" class="headerlink"]]>
-    </summary>
-    <title>基金基础知识</title>
-    <updated>2019-08-23T05:23:31.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="网址导航" scheme="https://www.stonegit.dpdns.org/categories/%E7%BD%91%E5%9D%80%E5%AF%BC%E8%88%AA/"/>
-    <category term="网址导航" scheme="https://www.stonegit.dpdns.org/tags/%E7%BD%91%E5%9D%80%E5%AF%BC%E8%88%AA/"/>
-    <id>https://www.stonegit.dpdns.org/2019/08/23/wzdh/</id>
-    <link href="https://www.stonegit.dpdns.org/2019/08/23/wzdh/"/>
-    <published>2019-08-23T02:35:12.000Z</published>
-    <summary>
-      <![CDATA[<h4 id="工作常用"><a href="#工作常用" class="headerlink" title="工作常用"></a>工作常用</h4><p><a href="http://www.baidu.com/">百度</a> - 查询   <a]]>
-    </summary>
-    <title>网址导航</title>
-    <updated>2019-08-23T02:35:12.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="workhe" scheme="https://www.stonegit.dpdns.org/categories/workhe/"/>
-    <category term="work" scheme="https://www.stonegit.dpdns.org/tags/work/"/>
-    <id>https://www.stonegit.dpdns.org/2019/08/22/bbc-md/</id>
-    <link href="https://www.stonegit.dpdns.org/2019/08/22/bbc-md/"/>
-    <published>2019-08-22T07:34:14.000Z</published>
-    <summary>
-      <![CDATA[<h3 id="上班第一小时要做的-8-件事"><a href="#上班第一小时要做的-8-件事" class="headerlink" title="上班第一小时要做的 8 件事"></a><strong>上班第一小时要做的 8]]>
-    </summary>
-    <title>上班第一小时要做的 8 件事</title>
-    <updated>2019-08-22T07:34:14.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <id>https://www.stonegit.dpdns.org/2018/10/30/yingyucigencizhuijiyidaquan/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/10/30/yingyucigencizhuijiyidaquan/"/>
-    <published>2018-10-30T05:29:27.000Z</published>
-    <summary>
-      <![CDATA[<p><strong>英语词根词缀记忆大全</strong></p>
-<p><strong>第一部分</strong>]]>
-    </summary>
-    <title>yingyucigencizhuijiyidaquan</title>
-    <updated>2018-10-30T05:29:27.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <id>https://www.stonegit.dpdns.org/2018/10/29/tongdengxuelicihui/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/10/29/tongdengxuelicihui/"/>
-    <published>2018-10-29T09:57:52.000Z</published>
-    <summary>
-      <![CDATA[<table>
-<thead>
-<tr>
-<th>编号</th>
-<th>英</th>
-<th>汉</th>
-<th>词性</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>1</td>
-<td>abandon</td>
-<td>放弃，抛弃，离弃</td>]]>
-    </summary>
-    <title>tongdengxuelicihui</title>
-    <updated>2018-10-29T09:57:52.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <id>https://www.stonegit.dpdns.org/2018/10/29/yingyuciyuandaquan/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/10/29/yingyuciyuandaquan/"/>
-    <published>2018-10-29T08:31:57.000Z</published>
-    <summary>
-      <![CDATA[<p>来自英语词源入门知识<a]]>
-    </summary>
-    <title>yingyuciyuandaquan</title>
-    <updated>2018-10-29T08:31:57.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="English" scheme="https://www.stonegit.dpdns.org/categories/English/"/>
-    <category term="T1" scheme="https://www.stonegit.dpdns.org/categories/English/T1/"/>
-    <category term="收藏" scheme="https://www.stonegit.dpdns.org/tags/%E6%94%B6%E8%97%8F/"/>
-    <category term="文章" scheme="https://www.stonegit.dpdns.org/tags/%E6%96%87%E7%AB%A0/"/>
-    <id>https://www.stonegit.dpdns.org/2018/10/23/Englishiroot/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/10/23/Englishiroot/"/>
-    <published>2018-10-23T02:51:47.000Z</published>
-    <summary>
-      <![CDATA[<h1 id="第一部分-英语词根的基本知识"><a href="#第一部分-英语词根的基本知识" class="headerlink" title="第一部分 英语词根的基本知识"></a>第一部分]]>
-    </summary>
-    <title>Englishiroot</title>
-    <updated>2018-10-23T02:51:47.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="FreeBSD" scheme="https://www.stonegit.dpdns.org/categories/FreeBSD/"/>
-    <category term="FreeBSD" scheme="https://www.stonegit.dpdns.org/tags/FreeBSD/"/>
-    <id>https://www.stonegit.dpdns.org/2018/09/20/freebsdinstall-md/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/09/20/freebsdinstall-md/"/>
-    <published>2018-09-20T08:43:43.000Z</published>
-    <summary>
-      <![CDATA[<p>ssh 172.16.210.128</p>
-<ol>
-<li><h4 id="不通用户获得-su-权限FreeBSD系统下su-sorry的解决办法"><a href="#不通用户获得-su-权限FreeBSD系统下su-sorry的解决办法"]]>
-    </summary>
-    <title>freebsdinstall.md</title>
-    <updated>2018-09-20T08:43:43.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <id>https://www.stonegit.dpdns.org/2018/08/31/debian-install/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/08/31/debian-install/"/>
-    <published>2018-08-31T11:45:45.000Z</published>
-    <summary>
-      <![CDATA[<h1 id="制作-Debian-安装-U-盘"><a href="#制作-Debian-安装-U-盘" class="headerlink" title="制作 Debian 安装 U 盘"></a>制作 Debian 安装 U 盘</h1><p>用 Debian8]]>
-    </summary>
-    <title>debian-install</title>
-    <updated>2018-08-31T11:45:45.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <id>https://www.stonegit.dpdns.org/2018/08/31/Debian-mysql-peizhi/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/08/31/Debian-mysql-peizhi/"/>
-    <published>2018-08-31T11:45:45.000Z</published>
-    <summary>
-      <![CDATA[<h3 id="Debian下MySQL配置"><a href="#Debian下MySQL配置" class="headerlink" title="Debian下MySQL配置"></a>Debian下MySQL配置</h3><h4 id="1-修改MySQL的口令"><a]]>
-    </summary>
-    <title>Debian-Mysq配置</title>
-    <updated>2018-08-31T11:45:45.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="English" scheme="https://www.stonegit.dpdns.org/categories/English/"/>
-    <category term="T1" scheme="https://www.stonegit.dpdns.org/categories/English/T1/"/>
-    <category term="收藏" scheme="https://www.stonegit.dpdns.org/tags/%E6%94%B6%E8%97%8F/"/>
-    <category term="文章" scheme="https://www.stonegit.dpdns.org/tags/%E6%96%87%E7%AB%A0/"/>
-    <id>https://www.stonegit.dpdns.org/2018/08/26/kaoyancihui/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/08/26/kaoyancihui/"/>
-    <published>2018-08-26T13:57:26.000Z</published>
-    <summary>
-      <![CDATA[<h1 id="1hour"><a href="#1hour" class="headerlink"]]>
-    </summary>
-    <title>kaoyancihui</title>
-    <updated>2018-08-26T13:57:26.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>stonegit</name>
-    </author>
-    <category term="文章收藏" scheme="https://www.stonegit.dpdns.org/categories/%E6%96%87%E7%AB%A0%E6%94%B6%E8%97%8F/"/>
-    <category term="技术类" scheme="https://www.stonegit.dpdns.org/categories/%E6%96%87%E7%AB%A0%E6%94%B6%E8%97%8F/%E6%8A%80%E6%9C%AF%E7%B1%BB/"/>
-    <category term="收藏" scheme="https://www.stonegit.dpdns.org/tags/%E6%94%B6%E8%97%8F/"/>
-    <category term="文章" scheme="https://www.stonegit.dpdns.org/tags/%E6%96%87%E7%AB%A0/"/>
-    <id>https://www.stonegit.dpdns.org/2018/08/25/jishuwenzhangshoucang/</id>
-    <link href="https://www.stonegit.dpdns.org/2018/08/25/jishuwenzhangshoucang/"/>
-    <published>2018-08-25T14:46:05.000Z</published>
-    <summary>技术文章收藏; 技术文章收藏。</summary>
-    <title>技术文章收藏</title>
-    <updated>2018-08-25T14:46:05.000Z</updated>
   </entry>
 </feed>
