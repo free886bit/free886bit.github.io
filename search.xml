@@ -57036,7 +57036,7 @@ ps：
       </tags>
   </entry>
   <entry>
-    <title>Debian 13 Trixie 安装与首次开机配置</title>
+    <title>Debian 13 Trixie 安装与首次开机配置（1）</title>
     <url>//debian13/install/</url>
     <content><![CDATA[版本背景Debian 13 的代号是 Trixie，2025 年 8 月 9 日发布，内核 6.12 LTS。相对于 Debian 12 的 6.1，这一版在硬件支持上有明显扩展：Wi-Fi 7、USB4 v2.0、MIDI 2.0 进入内核主线，RISC-V 64 位首次获得官方支持，i386 则退出常规支持序列。
 对使用者影响更直接的是软件栈的换代。
@@ -57208,7 +57208,7 @@ Debian 13 的源格式已换成 debian.sources，并新增 non-free-firmware 组
       </tags>
   </entry>
   <entry>
-    <title>Debian 13 包管理：apt 的完整用法</title>
+    <title>Debian 13 包管理：apt 的完整用法（2）</title>
     <url>//debian13/apt/</url>
     <content><![CDATA[理解 apt 的分层初学者最容易困惑的一点：为什么有时候用 apt，有时候用 apt-get，还有 dpkg、aptitude。它们不是替代关系，而是分层关系。
 
@@ -57315,7 +57315,7 @@ apt policy 和 apt install -s 是两个最值得养成的检查习惯
       </tags>
   </entry>
   <entry>
-    <title>systemd 服务管理：从 unit 文件到日志排查</title>
+    <title>systemd 服务管理：从 unit 文件到日志排查（3）</title>
     <url>//debian13/systemd/</url>
     <content><![CDATA[systemd 到底是干什么的争论 systemd 好坏的文章很多，但对使用者来说，只需记住它在 Debian 13 里承担三件事：
 
@@ -57565,7 +57565,7 @@ timer 比 cron 更适合现代系统，日志统一、支持补跑
       </tags>
   </entry>
   <entry>
-    <title>Linux 文件权限、用户与 sudo 的正确用法</title>
+    <title>Linux 文件权限、用户与 sudo 的正确用法（4）</title>
     <url>//debian13/permissions/</url>
     <content><![CDATA[权限模型的基本结构Linux 的权限由三组身份乘以三种操作构成：
 
@@ -57790,7 +57790,7 @@ chattr +i 和 ACL 是标准权限模型之外的两层补充
       </tags>
   </entry>
   <entry>
-    <title>磁盘、分区与文件系统管理</title>
+    <title>磁盘、分区与文件系统管理（5）</title>
     <url>//debian13/storage/</url>
     <content><![CDATA[先看清现状在动任何磁盘操作之前，先弄清楚有什么。三个命令覆盖全部信息：
 # 块设备树状图（最直观）lsblk -f# 挂载情况与剩余空间df -hT# 目录占用（定位谁在吃空间）du -sh /var/* | sort -rh | head -10
@@ -58135,7 +58135,7 @@ SMART 的 PASSED 不等于健康，要看属性 5 和 197
       </tags>
   </entry>
   <entry>
-    <title>Debian 13 网络配置：从 ifupdown 到 NetworkManager</title>
+    <title>Debian 13 网络配置：从 ifupdown 到 NetworkManager（6）</title>
     <url>//debian13/network/</url>
     <content><![CDATA[三套网络管理体系的共存Debian 的混乱点在于，同时存在三种网络配置方式，且会互相冲突：
 
@@ -58354,7 +58354,7 @@ Wi-Fi 配置文件含明文密码，不能入库或分享
       </tags>
   </entry>
   <entry>
-    <title>日志体系与故障排查方法论</title>
+    <title>日志体系与故障排查方法论（7）</title>
     <url>//debian13/logging/</url>
     <content><![CDATA[日志分散在哪Debian 13 的日志不是集中在一个文件，而是按来源分几处：
 
@@ -58572,7 +58572,7 @@ lsof +L1 查已删除但被持有的文件
       </tags>
   </entry>
   <entry>
-    <title>Debian 13 服务器安全加固基线</title>
+    <title>Debian 13 服务器安全加固基线（8）</title>
     <url>//debian13/hardening/</url>
     <content><![CDATA[加固的思路服务器加固不是装一堆工具，而是逐项收敛「谁能进来、进来能做什么、做了留下什么痕迹」。
 按这个框架拆成四层：
@@ -58852,7 +58852,7 @@ fail2ban 只能挡自动化爆破，密钥登录才是主力
       </tags>
   </entry>
   <entry>
-    <title>Docker 核心概念：镜像、容器与分层存储</title>
+    <title>Docker 核心概念：镜像、容器与分层存储（1）</title>
     <url>//docker/core-concepts/</url>
     <content><![CDATA[容器到底解决了什么问题在容器之前，部署一个应用要处理这些事：装对版本的解释器、配好系统依赖、确保环境变量一致、处理不同机器上的库版本差异。经典现象是「我本地能跑」——代码相同，环境不同。
 虚拟机解决了环境一致性，但代价是完整的操作系统开销。每个虚拟机要跑一套内核、init 系统、系统服务，动辄几百 MB 内存和几 GB 磁盘。
@@ -59148,7 +59148,7 @@ docker 组等价于 root，多用户环境用 rootless
       </tags>
   </entry>
   <entry>
-    <title>Dockerfile 编写：从基础指令到多阶段构建</title>
+    <title>Dockerfile 编写：从基础指令到多阶段构建（2）</title>
     <url>//docker/dockerfile/</url>
     <content><![CDATA[Dockerfile 是什么Dockerfile 是一个文本文件，每行一条指令，描述如何从基础镜像构建出一个新镜像。
 docker build -t myapp:1.0 .
@@ -59413,7 +59413,7 @@ exec 形式（JSON 数组）的 CMD 才能正确接收信号
       </tags>
   </entry>
   <entry>
-    <title>Docker 数据持久化：卷、绑定挂载与 tmpfs</title>
+    <title>Docker 数据持久化：卷、绑定挂载与 tmpfs（3）</title>
     <url>//docker/volumes/</url>
     <content><![CDATA[为什么容器里的数据会丢前面提过容器的结构：只读镜像层 + 可写层。可写层的生命周期跟着容器走。
 docker run -d --name db postgres:16docker exec db psql -U postgres -c &quot;CREATE TABLE t(a int);&quot;docker rm -f dbdocker run -d --name db postgres:16# 表没了
@@ -59656,7 +59656,7 @@ docker volume prune 有数据丢失风险，先查 dangling 列表
       </tags>
   </entry>
   <entry>
-    <title>Docker 网络模型：桥接、自定义网络与端口映射</title>
+    <title>Docker 网络模型：桥接、自定义网络与端口映射（4）</title>
     <url>//docker/network/</url>
     <content><![CDATA[Docker 的四类网络docker network ls
 
@@ -59918,7 +59918,7 @@ macvlan 容器拿局域网 IP，但宿主默认访问不到，需要额外建接
       </tags>
   </entry>
   <entry>
-    <title>Docker Compose：多容器编排基础</title>
+    <title>Docker Compose：多容器编排基础（5）</title>
     <url>//docker/compose/</url>
     <content><![CDATA[为什么需要 Compose一个典型应用至少三个容器：反向代理、应用、数据库。用 docker run 逐个启动，需要记住每个容器的全套参数、启动顺序、网络、卷：
 docker network create app-netdocker volume create pgdatadocker run -d --name db --network app-net \  -v pgdata:/var/lib/postgresql/data \  -e POSTGRES_PASSWORD_FILE=/run/secrets/pgpass \  postgres:16docker run -d --name api --network app-net \  -e DATABASE_URL=postgres://postgres@db:5432/app \  -p 127.0.0.1:8080:8080 \  myapi:1.0
@@ -60197,7 +60197,7 @@ Compose 是单机工具，不需要为它硬上 K8s
       </tags>
   </entry>
   <entry>
-    <title>Docker 日志、监控与镜像清理</title>
+    <title>Docker 日志、监控与镜像清理（6）</title>
     <url>//docker/ops/</url>
     <content><![CDATA[日志：默认配置会吃满磁盘Docker 默认的日志驱动是 json-file，且不限制大小。一个高频输出的容器，能在几天内写出几十 GB 日志，把 /var/lib/docker 撑满。
 这是容器环境最常见的故障之一，而且症状隐蔽：docker ps 一切正常，容器看起来在跑，但宿主磁盘满了，所有服务开始报错。

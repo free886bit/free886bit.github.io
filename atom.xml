@@ -10,7 +10,7 @@
   <rights>All rights reserved 2026, stonegit</rights>
   <subtitle>stonegit 的技术笔记 —— 记录 AI、Linux、Git 与读书</subtitle>
   <title>stone</title>
-  <updated>2026-12-09T07:31:52.637Z</updated>
+  <updated>2026-12-09T07:41:45.325Z</updated>
   <entry>
     <author>
       <name>stonegit</name>
@@ -26,8 +26,8 @@
     <summary>
       <![CDATA[<h2 id="日志：默认配置会吃满磁盘"><a href="#日志：默认配置会吃满磁盘" class="headerlink" title="日志：默认配置会吃满磁盘"></a>日志：默认配置会吃满磁盘</h2><p>Docker 默认的日志驱动是]]>
     </summary>
-    <title>Docker 日志、监控与镜像清理</title>
-    <updated>2026-12-09T07:31:52.637Z</updated>
+    <title>Docker 日志、监控与镜像清理（6）</title>
+    <updated>2026-12-09T07:41:45.325Z</updated>
   </entry>
   <entry>
     <author>
@@ -43,8 +43,8 @@
     <summary>
       <![CDATA[<h2 id="为什么需要-Compose"><a href="#为什么需要-Compose" class="headerlink" title="为什么需要 Compose"></a>为什么需要]]>
     </summary>
-    <title>Docker Compose：多容器编排基础</title>
-    <updated>2026-12-09T07:31:52.634Z</updated>
+    <title>Docker Compose：多容器编排基础（5）</title>
+    <updated>2026-12-09T07:41:45.323Z</updated>
   </entry>
   <entry>
     <author>
@@ -60,8 +60,8 @@
     <summary>
       <![CDATA[<h2 id="Docker-的四类网络"><a href="#Docker-的四类网络" class="headerlink" title="Docker 的四类网络"></a>Docker 的四类网络</h2><figure class="highlight]]>
     </summary>
-    <title>Docker 网络模型：桥接、自定义网络与端口映射</title>
-    <updated>2026-12-09T07:31:52.631Z</updated>
+    <title>Docker 网络模型：桥接、自定义网络与端口映射（4）</title>
+    <updated>2026-12-09T07:41:45.321Z</updated>
   </entry>
   <entry>
     <author>
@@ -77,8 +77,8 @@
     <summary>
       <![CDATA[<h2 id="为什么容器里的数据会丢"><a href="#为什么容器里的数据会丢" class="headerlink" title="为什么容器里的数据会丢"></a>为什么容器里的数据会丢</h2><p>前面提过容器的结构：只读镜像层 +]]>
     </summary>
-    <title>Docker 数据持久化：卷、绑定挂载与 tmpfs</title>
-    <updated>2026-12-09T07:31:52.628Z</updated>
+    <title>Docker 数据持久化：卷、绑定挂载与 tmpfs（3）</title>
+    <updated>2026-12-09T07:41:45.319Z</updated>
   </entry>
   <entry>
     <author>
@@ -94,8 +94,8 @@
     <summary>
       <![CDATA[<h2 id="Dockerfile-是什么"><a href="#Dockerfile-是什么" class="headerlink" title="Dockerfile 是什么"></a>Dockerfile 是什么</h2><p>Dockerfile]]>
     </summary>
-    <title>Dockerfile 编写：从基础指令到多阶段构建</title>
-    <updated>2026-12-09T07:31:52.624Z</updated>
+    <title>Dockerfile 编写：从基础指令到多阶段构建（2）</title>
+    <updated>2026-12-09T07:41:45.317Z</updated>
   </entry>
   <entry>
     <author>
@@ -111,8 +111,8 @@
     <summary>
       <![CDATA[<h2 id="容器到底解决了什么问题"><a href="#容器到底解决了什么问题" class="headerlink"]]>
     </summary>
-    <title>Docker 核心概念：镜像、容器与分层存储</title>
-    <updated>2026-12-09T07:31:52.621Z</updated>
+    <title>Docker 核心概念：镜像、容器与分层存储（1）</title>
+    <updated>2026-12-09T07:41:45.315Z</updated>
   </entry>
   <entry>
     <author>
@@ -129,8 +129,8 @@
     <summary>
       <![CDATA[<h2 id="加固的思路"><a href="#加固的思路" class="headerlink"]]>
     </summary>
-    <title>Debian 13 服务器安全加固基线</title>
-    <updated>2026-12-09T07:31:52.618Z</updated>
+    <title>Debian 13 服务器安全加固基线（8）</title>
+    <updated>2026-12-09T07:41:45.313Z</updated>
   </entry>
   <entry>
     <author>
@@ -147,8 +147,8 @@
     <summary>
       <![CDATA[<h2 id="日志分散在哪"><a href="#日志分散在哪" class="headerlink" title="日志分散在哪"></a>日志分散在哪</h2><p>Debian 13]]>
     </summary>
-    <title>日志体系与故障排查方法论</title>
-    <updated>2026-12-09T07:31:52.614Z</updated>
+    <title>日志体系与故障排查方法论（7）</title>
+    <updated>2026-12-09T07:41:45.311Z</updated>
   </entry>
   <entry>
     <author>
@@ -165,8 +165,8 @@
     <summary>
       <![CDATA[<h2 id="三套网络管理体系的共存"><a href="#三套网络管理体系的共存" class="headerlink" title="三套网络管理体系的共存"></a>三套网络管理体系的共存</h2><p>Debian]]>
     </summary>
-    <title>Debian 13 网络配置：从 ifupdown 到 NetworkManager</title>
-    <updated>2026-12-09T07:31:52.611Z</updated>
+    <title>Debian 13 网络配置：从 ifupdown 到 NetworkManager（6）</title>
+    <updated>2026-12-09T07:41:45.309Z</updated>
   </entry>
   <entry>
     <author>
@@ -184,8 +184,8 @@
       <![CDATA[<h2 id="先看清现状"><a href="#先看清现状" class="headerlink" title="先看清现状"></a>先看清现状</h2><p>在动任何磁盘操作之前，先弄清楚有什么。三个命令覆盖全部信息：</p>
 <figure]]>
     </summary>
-    <title>磁盘、分区与文件系统管理</title>
-    <updated>2026-12-09T07:31:52.607Z</updated>
+    <title>磁盘、分区与文件系统管理（5）</title>
+    <updated>2026-12-09T07:41:45.307Z</updated>
   </entry>
   <entry>
     <author>
@@ -202,8 +202,8 @@
     <summary>
       <![CDATA[<h2 id="权限模型的基本结构"><a href="#权限模型的基本结构" class="headerlink" title="权限模型的基本结构"></a>权限模型的基本结构</h2><p>Linux]]>
     </summary>
-    <title>Linux 文件权限、用户与 sudo 的正确用法</title>
-    <updated>2026-12-09T07:31:52.604Z</updated>
+    <title>Linux 文件权限、用户与 sudo 的正确用法（4）</title>
+    <updated>2026-12-09T07:41:45.305Z</updated>
   </entry>
   <entry>
     <author>
@@ -220,8 +220,8 @@
     <summary>
       <![CDATA[<h2 id="systemd-到底是干什么的"><a href="#systemd-到底是干什么的" class="headerlink" title="systemd 到底是干什么的"></a>systemd 到底是干什么的</h2><p>争论 systemd]]>
     </summary>
-    <title>systemd 服务管理：从 unit 文件到日志排查</title>
-    <updated>2026-12-09T07:31:52.600Z</updated>
+    <title>systemd 服务管理：从 unit 文件到日志排查（3）</title>
+    <updated>2026-12-09T07:41:45.303Z</updated>
   </entry>
   <entry>
     <author>
@@ -238,8 +238,8 @@
     <summary>
       <![CDATA[<h2 id="理解-apt-的分层"><a href="#理解-apt-的分层" class="headerlink" title="理解 apt 的分层"></a>理解 apt 的分层</h2><p>初学者最容易困惑的一点：为什么有时候用]]>
     </summary>
-    <title>Debian 13 包管理：apt 的完整用法</title>
-    <updated>2026-12-09T07:31:52.596Z</updated>
+    <title>Debian 13 包管理：apt 的完整用法（2）</title>
+    <updated>2026-12-09T07:41:45.301Z</updated>
   </entry>
   <entry>
     <author>
@@ -255,8 +255,8 @@
     <summary>
       <![CDATA[<h2 id="版本背景"><a href="#版本背景" class="headerlink" title="版本背景"></a>版本背景</h2><p>Debian 13 的代号是 <code>Trixie</code>，2025 年 8 月 9 日发布，内核 6.12]]>
     </summary>
-    <title>Debian 13 Trixie 安装与首次开机配置</title>
-    <updated>2026-12-09T07:31:52.593Z</updated>
+    <title>Debian 13 Trixie 安装与首次开机配置（1）</title>
+    <updated>2026-12-09T07:41:45.300Z</updated>
   </entry>
   <entry>
     <author>
