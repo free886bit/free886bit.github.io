@@ -1,0 +1,520 @@
+<!DOCTYPE html><html lang="zh-Hans" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Docker 网络模型：桥接、自定义网络与端口映射 | stone</title><meta name="author" content="stonegit"><meta name="copyright" content="stonegit"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Docker 的四类网络1docker network ls  默认创建三个：    网络 驱动 用途    bridge bridge 默认网络，容器默认接入   host host 直接使用宿主网络栈   none null 无网络   加上可自建的 macvlan、overlay，共五类常用驱动。    驱动 隔离方式 跨主机 适用    bridge NAT + 虚拟网桥 否 单机容器通信">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Docker 网络模型：桥接、自定义网络与端口映射">
+<meta property="og:url" content="https://www.stonegit.dpdns.org/docker/network/index.html">
+<meta property="og:site_name" content="stone">
+<meta property="og:description" content="Docker 的四类网络1docker network ls  默认创建三个：    网络 驱动 用途    bridge bridge 默认网络，容器默认接入   host host 直接使用宿主网络栈   none null 无网络   加上可自建的 macvlan、overlay，共五类常用驱动。    驱动 隔离方式 跨主机 适用    bridge NAT + 虚拟网桥 否 单机容器通信">
+<meta property="og:locale">
+<meta property="og:image" content="https://www.stonegit.dpdns.org/img/avatar.png">
+<meta property="article:published_time" content="2026-12-09T09:15:00.000Z">
+<meta property="article:modified_time" content="2026-12-09T07:31:52.631Z">
+<meta property="article:author" content="stonegit">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="网络">
+<meta property="article:tag" content="容器通信">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.stonegit.dpdns.org/img/avatar.png"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Docker 网络模型：桥接、自定义网络与端口映射",
+  "url": "https://www.stonegit.dpdns.org/docker/network/",
+  "image": "https://www.stonegit.dpdns.org/img/avatar.png",
+  "datePublished": "2026-12-09T09:15:00.000Z",
+  "dateModified": "2026-12-09T07:31:52.631Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "stonegit",
+      "url": "https://www.stonegit.dpdns.org"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.stonegit.dpdns.org/docker/network/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":10},"languages":{"hits_empty":"No results found for: ${query}","hits_stats":"${hits} articles found"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: 'Copy Successful',
+    error: 'Copy Failed',
+    noSupport: 'Browser Not Supported'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: 'Just now',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: 'Load More',
+    errorText: 'Failed to load gallery'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Docker 网络模型：桥接、自定义网络与端口映射',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="stone" type="application/atom+xml">
+</head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">62</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">72</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">26</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">stone</span></a><a class="nav-page-title" href="/"><span class="site-name">Docker 网络模型：桥接、自定义网络与端口映射</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  Back to Home</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> Search</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">Docker 网络模型：桥接、自定义网络与端口映射</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2026-12-09T09:15:00.000Z" title="Created 2026-12-09 17:15:00">2026-12-09</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2026-12-09T07:31:52.631Z" title="Updated 2026-12-09 15:31:52">2026-12-09</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Docker-%E5%AE%B9%E5%99%A8%E5%85%A5%E9%97%A8/">Docker 容器入门</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">Post Views:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><h2 id="Docker-的四类网络"><a href="#Docker-的四类网络" class="headerlink" title="Docker 的四类网络"></a>Docker 的四类网络</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker network <span class="built_in">ls</span></span><br></pre></td></tr></table></figure>
+
+<p>默认创建三个：</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>驱动</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bridge</code></td>
+<td>bridge</td>
+<td>默认网络，容器默认接入</td>
+</tr>
+<tr>
+<td><code>host</code></td>
+<td>host</td>
+<td>直接使用宿主网络栈</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>null</td>
+<td>无网络</td>
+</tr>
+</tbody></table>
+<p>加上可自建的 <code>macvlan</code>、<code>overlay</code>，共五类常用驱动。</p>
+<table>
+<thead>
+<tr>
+<th>驱动</th>
+<th>隔离方式</th>
+<th>跨主机</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bridge</code></td>
+<td>NAT + 虚拟网桥</td>
+<td>否</td>
+<td>单机容器通信</td>
+</tr>
+<tr>
+<td><code>host</code></td>
+<td>直接共享宿主栈</td>
+<td>否</td>
+<td>高性能、无 NAT</td>
+</tr>
+<tr>
+<td><code>macvlan</code></td>
+<td>独立 MAC，接入物理网</td>
+<td>否</td>
+<td>容器需要局域网 IP</td>
+</tr>
+<tr>
+<td><code>overlay</code></td>
+<td>VXLAN 隧道</td>
+<td>是（Swarm）</td>
+<td>多机集群</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>完全隔离</td>
+<td>—</td>
+<td>纯计算任务</td>
+</tr>
+</tbody></table>
+<h2 id="默认-bridge-的问题"><a href="#默认-bridge-的问题" class="headerlink" title="默认 bridge 的问题"></a>默认 bridge 的问题</h2><p>初学者常直接 <code>docker run</code> 然后试图用容器名互相访问，结果失败。原因是<strong>默认 bridge 网络不支持自动 DNS 解析</strong>。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 默认网络：容器名无法解析</span></span><br><span class="line">docker run -d --name web nginx</span><br><span class="line">docker run --<span class="built_in">rm</span> --<span class="built_in">link</span> web alpine ping -c1 web</span><br><span class="line"><span class="comment"># ping: bad address &#x27;web&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>即使加了 <code>--link</code>（已废弃的机制），也只是单向且无法动态更新。</p>
+<p><strong>结论：永远不要用默认 bridge 网络跑多容器应用，一律自建网络。</strong></p>
+<h2 id="自定义-bridge-网络"><a href="#自定义-bridge-网络" class="headerlink" title="自定义 bridge 网络"></a>自定义 bridge 网络</h2><h3 id="创建与使用"><a href="#创建与使用" class="headerlink" title="创建与使用"></a>创建与使用</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">docker network create app-net</span><br><span class="line"></span><br><span class="line">docker run -d --name web --network app-net nginx</span><br><span class="line">docker run -d --name api --network app-net myapi:1.0</span><br></pre></td></tr></table></figure>
+
+<p>此时 <code>api</code> 可以直接用 <code>web</code> 这个主机名访问，无需知道 IP：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">docker <span class="built_in">exec</span> api ping -c1 web</span><br><span class="line">docker <span class="built_in">exec</span> api curl http://web</span><br></pre></td></tr></table></figure>
+
+<p>原理：Docker 在自定义网络上内置了 DNS 服务器（<code>127.0.0.11</code>），自动把容器名、容器别名解析为容器 IP。IP 变化时自动更新，不需要重启。</p>
+<h3 id="这是最重要的一个区别"><a href="#这是最重要的一个区别" class="headerlink" title="这是最重要的一个区别"></a>这是最重要的一个区别</h3><table>
+<thead>
+<tr>
+<th></th>
+<th>默认 bridge</th>
+<th>自定义 bridge</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>容器名 DNS 解析</td>
+<td>不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>网络别名</td>
+<td>不支持</td>
+<td>支持（<code>--network-alias</code>）</td>
+</tr>
+<tr>
+<td>隔离性</td>
+<td>所有容器同网</td>
+<td>按网络隔离</td>
+</tr>
+<tr>
+<td>动态加入</td>
+<td>需重建</td>
+<td><code>docker network connect</code> 可热加</td>
+</tr>
+</tbody></table>
+<h3 id="网络别名"><a href="#网络别名" class="headerlink" title="网络别名"></a>网络别名</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">docker run -d --name api-v2 --network app-net \</span><br><span class="line">  --network-alias api \</span><br><span class="line">  myapi:2.0</span><br></pre></td></tr></table></figure>
+
+<p><code>api-v2</code> 在 <code>app-net</code> 内同时可以用 <code>api</code> 这个名字访问。这为蓝绿切换提供了基础：新版本容器起好后，停掉旧容器，客户端代码里的主机名不用改。</p>
+<h3 id="热加入网络"><a href="#热加入网络" class="headerlink" title="热加入网络"></a>热加入网络</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 运行中的容器加入另一个网络</span></span><br><span class="line">docker network connect other-net api</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看容器的网络</span></span><br><span class="line">docker inspect api --format <span class="string">&#x27;&#123;&#123;json .NetworkSettings.Networks&#125;&#125;&#x27;</span> | jq</span><br><span class="line"></span><br><span class="line"><span class="comment"># 断开</span></span><br><span class="line">docker network disconnect other-net api</span><br></pre></td></tr></table></figure>
+
+<p>一个容器可以同时接入多个网络，这是实现「前端网络」与「后端网络」隔离的基础。</p>
+<h2 id="端口映射"><a href="#端口映射" class="headerlink" title="端口映射"></a>端口映射</h2><h3 id="语法"><a href="#语法" class="headerlink" title="语法"></a>语法</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">-p 8080:80        <span class="comment"># 宿主 8080 → 容器 80</span></span><br><span class="line">-p 127.0.0.1:8080:80   <span class="comment"># 只监听宿主回环</span></span><br><span class="line">-p 8080:80/udp    <span class="comment"># UDP</span></span><br><span class="line">-p 8080           <span class="comment"># 随机宿主端口</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="绑定地址的重要性"><a href="#绑定地址的重要性" class="headerlink" title="绑定地址的重要性"></a>绑定地址的重要性</h3><p>不加 IP 时，Docker 默认监听 <code>0.0.0.0</code>，也就是<strong>所有网卡</strong>，包括公网网卡。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run -d -p 5432:5432 postgres:16</span><br></pre></td></tr></table></figure>
+
+<p>这条命令会让 PostgreSQL 暴露在所有网络上。如果机器有公网 IP，数据库就直接可被访问。</p>
+<p>正确做法是显式绑定内网或回环地址：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 只允许本机访问（反向代理转发）</span></span><br><span class="line">docker run -d -p 127.0.0.1:5432:5432 postgres:16</span><br><span class="line"></span><br><span class="line"><span class="comment"># 只允许内网访问</span></span><br><span class="line">docker run -d -p 192.168.10.10:8080:80 nginx</span><br></pre></td></tr></table></figure>
+
+<p><strong>这是一条必须养成的习惯</strong>。数据库、缓存、管理面板这类服务不应该直接暴露端口，而应通过反向代理或加密隧道访问。</p>
+<h3 id="端口冲突"><a href="#端口冲突" class="headerlink" title="端口冲突"></a>端口冲突</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">docker: Error response from daemon: </span><br><span class="line">driver failed programming external connectivity: </span><br><span class="line">Bind <span class="keyword">for</span> 0.0.0.0:8080 failed: port is already allocated.</span><br></pre></td></tr></table></figure>
+
+<p>查谁占着：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> ss -tulnp | grep :8080</span><br></pre></td></tr></table></figure>
+
+<p><code>docker ps</code> 只显示容器映射的端口，宿主上的其他进程（比如自己装的 nginx）也会占用。两者都要查。</p>
+<h2 id="host-网络"><a href="#host-网络" class="headerlink" title="host 网络"></a>host 网络</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run -d --network host nginx</span><br></pre></td></tr></table></figure>
+
+<p>容器直接使用宿主网络栈，没有 NAT，性能最好。</p>
+<table>
+<thead>
+<tr>
+<th>优点</th>
+<th>缺点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>无 NAT 开销，性能接近原生</td>
+<td>端口无法隔离，直接冲突</td>
+</tr>
+<tr>
+<td>无需端口映射</td>
+<td>容器间不隔离</td>
+</tr>
+<tr>
+<td>可见宿主所有网络接口</td>
+<td>无法用 <code>-p</code></td>
+</tr>
+</tbody></table>
+<p><code>host</code> 模式在 Linux 上可用，Docker Desktop（macOS&#x2F;Windows）上行为不同（实际跑在虚拟机里），容易造成环境差异。</p>
+<p>适用场景：网络性能敏感（如高吞吐代理）、需要访问宿主全部网络工具（如网络诊断容器）。</p>
+<h2 id="macvlan：给容器分配局域网-IP"><a href="#macvlan：给容器分配局域网-IP" class="headerlink" title="macvlan：给容器分配局域网 IP"></a>macvlan：给容器分配局域网 IP</h2><p>容器需要像物理设备一样出现在局域网里（比如被路由器 DHCP 分配 IP、需要被局域网其他设备直接访问），用 macvlan。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 先在宿主确认物理网卡和网段</span></span><br><span class="line">ip -br addr</span><br><span class="line"></span><br><span class="line"><span class="comment"># 创建 macvlan 网络</span></span><br><span class="line">docker network create -d macvlan \</span><br><span class="line">  --subnet=192.168.10.0/24 \</span><br><span class="line">  --gateway=192.168.10.1 \</span><br><span class="line">  --ip-range=192.168.10.200/28 \</span><br><span class="line">  -o parent=eth0 \</span><br><span class="line">  macvlan-net</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--subnet</code></td>
+<td>局域网网段</td>
+</tr>
+<tr>
+<td><code>--gateway</code></td>
+<td>局域网网关</td>
+</tr>
+<tr>
+<td><code>--ip-range</code></td>
+<td>分配给容器的 IP 段（避免与 DHCP 冲突）</td>
+</tr>
+<tr>
+<td><code>-o parent</code></td>
+<td>绑定的物理网卡</td>
+</tr>
+</tbody></table>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run -d --network macvlan-net --ip 192.168.10.201 nginx</span><br></pre></td></tr></table></figure>
+
+<p>容器会获得 <code>192.168.10.201</code>，局域网内其他设备可以直接访问它，不需要端口映射。</p>
+<h3 id="macvlan-的已知限制"><a href="#macvlan-的已知限制" class="headerlink" title="macvlan 的已知限制"></a>macvlan 的已知限制</h3><p><strong>宿主无法直接访问 macvlan 容器</strong>。这是 macvlan 的结构性限制：宿主网卡和容器网卡在同一网段但相互隔离。要解决需要在宿主上再建一个 macvlan 接口：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> ip <span class="built_in">link</span> add macv0 <span class="built_in">link</span> eth0 <span class="built_in">type</span> macvlan mode bridge</span><br><span class="line"><span class="built_in">sudo</span> ip addr add 192.168.10.250/32 dev macv0</span><br><span class="line"><span class="built_in">sudo</span> ip <span class="built_in">link</span> <span class="built_in">set</span> macv0 up</span><br><span class="line"><span class="built_in">sudo</span> ip route add 192.168.10.200/28 dev macv0</span><br></pre></td></tr></table></figure>
+
+<p>另外，很多无线网卡不支持 macvlan，需要有线连接。</p>
+<h3 id="ipvlan-作为替代"><a href="#ipvlan-作为替代" class="headerlink" title="ipvlan 作为替代"></a>ipvlan 作为替代</h3><p><code>ipvlan</code> 与 macvlan 类似但共享 MAC 地址，适合有 MAC 数量限制的环境（某些交换机或 Wi-Fi）。代价是 DHCP 通常不可用，必须静态配 IP。</p>
+<h2 id="容器间通信的实际模式"><a href="#容器间通信的实际模式" class="headerlink" title="容器间通信的实际模式"></a>容器间通信的实际模式</h2><h3 id="模式一：同网络直接访问"><a href="#模式一：同网络直接访问" class="headerlink" title="模式一：同网络直接访问"></a>模式一：同网络直接访问</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">docker network create backend</span><br><span class="line"></span><br><span class="line">docker run -d --name db --network backend postgres:16</span><br><span class="line">docker run -d --name api --network backend myapi:1.0</span><br></pre></td></tr></table></figure>
+
+<p><code>api</code> 里连 <code>db:5432</code> 即可，Docker DNS 负责解析。</p>
+<h3 id="模式二：网络分层隔离"><a href="#模式二：网络分层隔离" class="headerlink" title="模式二：网络分层隔离"></a>模式二：网络分层隔离</h3><p>前端只暴露必要端口，后端完全不出网：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">docker network create frontend</span><br><span class="line">docker network create backend</span><br><span class="line"></span><br><span class="line"><span class="comment"># 反向代理同时接入两个网络</span></span><br><span class="line">docker run -d --name proxy \</span><br><span class="line">  --network frontend \</span><br><span class="line">  -p 127.0.0.1:8080:80 \</span><br><span class="line">  nginx:1.27-alpine</span><br><span class="line">docker network connect backend proxy</span><br><span class="line"></span><br><span class="line"><span class="comment"># 应用只在内网</span></span><br><span class="line">docker run -d --name api --network backend myapi:1.0</span><br><span class="line"></span><br><span class="line"><span class="comment"># 数据库只在内网，且不发布端口</span></span><br><span class="line">docker run -d --name db --network backend postgres:16</span><br></pre></td></tr></table></figure>
+
+<p>结果：</p>
+<table>
+<thead>
+<tr>
+<th>容器</th>
+<th>可从宿主访问</th>
+<th>可从外网访问</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>proxy</code></td>
+<td>是（127.0.0.1:8080）</td>
+<td>否（除非再加映射）</td>
+</tr>
+<tr>
+<td><code>api</code></td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>db</code></td>
+<td>否</td>
+<td>否</td>
+</tr>
+</tbody></table>
+<p>这是最推荐的生产结构：<strong>只有反向代理对外，其余全部隔离在内部网络</strong>。</p>
+<h3 id="模式三：不需要网络的容器"><a href="#模式三：不需要网络的容器" class="headerlink" title="模式三：不需要网络的容器"></a>模式三：不需要网络的容器</h3><p>纯计算任务（批处理、编解码）可以完全断网：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run --<span class="built_in">rm</span> --network none myworker:1.0</span><br></pre></td></tr></table></figure>
+
+<p>没有网络接口，容器内的代码即使被注入也无法外联。这是一种低成本的加固。</p>
+<h2 id="排查网络问题"><a href="#排查网络问题" class="headerlink" title="排查网络问题"></a>排查网络问题</h2><h3 id="查看容器的网络配置"><a href="#查看容器的网络配置" class="headerlink" title="查看容器的网络配置"></a>查看容器的网络配置</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker inspect api --format <span class="string">&#x27;&#123;&#123;json .NetworkSettings.Networks&#125;&#125;&#x27;</span> | python3 -m json.tool</span><br></pre></td></tr></table></figure>
+
+<p>输出含 IP、网关、MAC、网络 ID。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker inspect api --format <span class="string">&#x27;&#123;&#123;.NetworkSettings.Networks.backend.IPAddress&#125;&#125;&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="已知-IP-反查容器"><a href="#已知-IP-反查容器" class="headerlink" title="已知 IP 反查容器"></a>已知 IP 反查容器</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker network inspect backend</span><br></pre></td></tr></table></figure>
+
+<h3 id="常用诊断命令"><a href="#常用诊断命令" class="headerlink" title="常用诊断命令"></a>常用诊断命令</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 容器内 DNS 是否正常</span></span><br><span class="line">docker <span class="built_in">exec</span> api <span class="built_in">cat</span> /etc/resolv.conf</span><br><span class="line"><span class="comment"># 应包含 127.0.0.11</span></span><br><span class="line"></span><br><span class="line">docker <span class="built_in">exec</span> api nslookup db</span><br><span class="line"></span><br><span class="line"><span class="comment"># 容器内能否连通</span></span><br><span class="line">docker <span class="built_in">exec</span> api ping -c 2 db</span><br><span class="line">docker <span class="built_in">exec</span> api nc -zv db 5432</span><br><span class="line"></span><br><span class="line"><span class="comment"># 从宿主测试端口映射</span></span><br><span class="line">curl -v http://127.0.0.1:8080/</span><br></pre></td></tr></table></figure>
+
+<p>如果容器内能 <code>ping</code> 通但端口连不上，说明是服务没监听或监听地址错误——很多服务默认只监听 <code>127.0.0.1</code>，容器内其他容器访问不到，需要配置成监听 <code>0.0.0.0</code>。</p>
+<p><strong>这是容器网络最高频的故障</strong>：应用在容器内绑定了 <code>localhost</code>，导致只有容器自己访问得到。</p>
+<h3 id="抓包"><a href="#抓包" class="headerlink" title="抓包"></a>抓包</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 在宿主上抓 docker0 网桥的流量</span></span><br><span class="line"><span class="built_in">sudo</span> tcpdump -i docker0 -n port 5432</span><br><span class="line"></span><br><span class="line"><span class="comment"># 或直接进容器抓</span></span><br><span class="line">docker run --<span class="built_in">rm</span> --net container:api nicolaka/netshoot tcpdump -i eth0 -n</span><br></pre></td></tr></table></figure>
+
+<p><code>--net container:api</code> 让新容器共享受测容器的网络命名空间，可以直接抓它的包，不需要在业务镜像里装 tcpdump。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><ul>
+<li>默认 bridge <strong>不支持容器名 DNS</strong>，多容器应用必须自建网络</li>
+<li>端口映射不加 IP 等于监听所有网卡 → 必须显式绑定 <code>127.0.0.1</code> 或内网地址</li>
+<li>生产结构：只有反向代理对外，应用与数据库只在内部网络</li>
+<li>macvlan 容器拿局域网 IP，但宿主默认访问不到，需要额外建接口</li>
+<li>容器内应用必须监听 <code>0.0.0.0</code>，绑 <code>127.0.0.1</code> 会导致其他容器访问不了</li>
+<li><code>--net container:xxx</code> 可以共享网络栈抓包</li>
+</ul>
+<p>下一篇讲 Docker Compose，把多容器应用组织起来。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>Author: </span><span class="post-copyright-info"><a href="https://www.stonegit.dpdns.org">stonegit</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>Link: </span><span class="post-copyright-info"><a href="https://www.stonegit.dpdns.org/docker/network/">https://www.stonegit.dpdns.org/docker/network/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>Copyright Notice: </span><span class="post-copyright-info">All articles on this blog are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless otherwise stated.</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Docker/">Docker</a><a class="post-meta__tags" href="/tags/%E7%BD%91%E7%BB%9C/">网络</a><a class="post-meta__tags" href="/tags/%E5%AE%B9%E5%99%A8%E9%80%9A%E4%BF%A1/">容器通信</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.png" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/docker/compose/" title="Docker Compose：多容器编排基础"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">Previous</div><div class="info-item-2">Docker Compose：多容器编排基础</div></div><div class="info-2"><div class="info-item-1">为什么需要 Compose一个典型应用至少三个容器：反向代理、应用、数据库。用 docker run 逐个启动，需要记住每个容器的全套参数、启动顺序、网络、卷： 12345678910docker network create app-netdocker volume create pgdatadocker run -d --name db --network app-net \  -v p...</div></div></div></a><a class="pagination-related" href="/docker/volumes/" title="Docker 数据持久化：卷、绑定挂载与 tmpfs"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">Next</div><div class="info-item-2">Docker 数据持久化：卷、绑定挂载与 tmpfs</div></div><div class="info-2"><div class="info-item-1">为什么容器里的数据会丢前面提过容器的结构：只读镜像层 + 可写层。可写层的生命周期跟着容器走。 12345docker run -d --name db postgres:16docker exec db psql -U postgres -c &quot;CREATE TABLE t(a int);&quot;docker rm -f dbdocker run -d --name db p...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>Related Articles</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/docker/volumes/" title="Docker 数据持久化：卷、绑定挂载与 tmpfs"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker 数据持久化：卷、绑定挂载与 tmpfs</div></div><div class="info-2"><div class="info-item-1">为什么容器里的数据会丢前面提过容器的结构：只读镜像层 + 可写层。可写层的生命周期跟着容器走。 12345docker run -d --name db postgres:16docker exec db psql -U postgres -c &quot;CREATE TABLE t(a int);&quot;docker rm -f dbdocker run -d --name db p...</div></div></div></a><a class="pagination-related" href="/docker/compose/" title="Docker Compose：多容器编排基础"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker Compose：多容器编排基础</div></div><div class="info-2"><div class="info-item-1">为什么需要 Compose一个典型应用至少三个容器：反向代理、应用、数据库。用 docker run 逐个启动，需要记住每个容器的全套参数、启动顺序、网络、卷： 12345678910docker network create app-netdocker volume create pgdatadocker run -d --name db --network app-net \  -v p...</div></div></div></a><a class="pagination-related" href="/home-lab/openwrt-container/" title="Docker 容器化部署 OpenWrt"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker 容器化部署 OpenWrt</div></div><div class="info-2"><div class="info-item-1">容器与固件的区别OpenWrt 用户空间可以运行在 Linux 容器中，但容器共享宿主机内核，不能直接使用任意 OpenWrt 内核模块。适合学习 LuCI、DNS、防火墙和网络配置；并非完整的物理路由器替代品。 实验网络先确认网卡名称、地址保留及现有 Docker 网络。以下命令仅用于独立实验环境，不能删除或重建正在使用的网络。 123ip -br linkdocker network l...</div></div></div></a><a class="pagination-related" href="/docker/dockerfile/" title="Dockerfile 编写：从基础指令到多阶段构建"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Dockerfile 编写：从基础指令到多阶段构建</div></div><div class="info-2"><div class="info-item-1">Dockerfile 是什么Dockerfile 是一个文本文件，每行一条指令，描述如何从基础镜像构建出一个新镜像。 1docker build -t myapp:1.0 .  末尾的 . 是构建上下文（build context）——Docker 会把该目录下的文件发送给构建引擎。这个细节很重要，它解释了两件事：  为什么没有 .dockerignore 时构建很慢（把 node_modu...</div></div></div></a><a class="pagination-related" href="/home-lab/docker-backup/" title="Docker 容器备份与灾难恢复"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker 容器备份与灾难恢复</div></div><div class="info-2"><div class="info-item-1">备份对象镜像、容器配置和持久化数据是三个不同的对象。docker commit 不包含挂载卷；docker save 也不包含应用数据库。    对象 方法    Compose 与配置 文件备份   镜像 docker save   挂载目录 一致性文件备份   数据库 原生逻辑备份或一致性快照   网络与启动服务 保存定义与恢复步骤   文件型应用示例假设 /srv/containers...</div></div></div></a><a class="pagination-related" href="/home-lab/jellyfin-server/" title="Jellyfin 家庭影音服务器搭建"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Jellyfin 家庭影音服务器搭建</div></div><div class="info-2"><div class="info-item-1">服务定位Jellyfin 将个人合法拥有的媒体组织成可搜索的影音库。服务端负责索引、元数据和必要的转码，客户端负责播放。 Docker 部署以下为通用 Compose 示例，非原始部署文件。准备 /srv/containers/jellyfin 和媒体目录，确认容器运行用户具有读取权限。 12345678910services:  jellyfin:    image: jellyfin/j...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">stonegit</div><div class="author-info-description">stonegit 的技术笔记 —— 记录 AI、Linux、Git 与读书</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">62</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">72</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">26</div></a></div><a id="card-info-btn" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/free886bit" target="_blank" title="GitHub"><i class="fab fa-github" style="color: #24292e;"></i></a><a class="social-icon" href="mailto:stonegit@163.com" target="_blank" title="Email"><i class="fas fa-envelope" style="color: #4a7dbe;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#Docker-%E7%9A%84%E5%9B%9B%E7%B1%BB%E7%BD%91%E7%BB%9C"><span class="toc-number">1.</span> <span class="toc-text">Docker 的四类网络</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%BB%98%E8%AE%A4-bridge-%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">2.</span> <span class="toc-text">默认 bridge 的问题</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%87%AA%E5%AE%9A%E4%B9%89-bridge-%E7%BD%91%E7%BB%9C"><span class="toc-number">3.</span> <span class="toc-text">自定义 bridge 网络</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA%E4%B8%8E%E4%BD%BF%E7%94%A8"><span class="toc-number">3.1.</span> <span class="toc-text">创建与使用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%99%E6%98%AF%E6%9C%80%E9%87%8D%E8%A6%81%E7%9A%84%E4%B8%80%E4%B8%AA%E5%8C%BA%E5%88%AB"><span class="toc-number">3.2.</span> <span class="toc-text">这是最重要的一个区别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BD%91%E7%BB%9C%E5%88%AB%E5%90%8D"><span class="toc-number">3.3.</span> <span class="toc-text">网络别名</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%83%AD%E5%8A%A0%E5%85%A5%E7%BD%91%E7%BB%9C"><span class="toc-number">3.4.</span> <span class="toc-text">热加入网络</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E6%98%A0%E5%B0%84"><span class="toc-number">4.</span> <span class="toc-text">端口映射</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%AD%E6%B3%95"><span class="toc-number">4.1.</span> <span class="toc-text">语法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%91%E5%AE%9A%E5%9C%B0%E5%9D%80%E7%9A%84%E9%87%8D%E8%A6%81%E6%80%A7"><span class="toc-number">4.2.</span> <span class="toc-text">绑定地址的重要性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E5%86%B2%E7%AA%81"><span class="toc-number">4.3.</span> <span class="toc-text">端口冲突</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#host-%E7%BD%91%E7%BB%9C"><span class="toc-number">5.</span> <span class="toc-text">host 网络</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#macvlan%EF%BC%9A%E7%BB%99%E5%AE%B9%E5%99%A8%E5%88%86%E9%85%8D%E5%B1%80%E5%9F%9F%E7%BD%91-IP"><span class="toc-number">6.</span> <span class="toc-text">macvlan：给容器分配局域网 IP</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#macvlan-%E7%9A%84%E5%B7%B2%E7%9F%A5%E9%99%90%E5%88%B6"><span class="toc-number">6.1.</span> <span class="toc-text">macvlan 的已知限制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#ipvlan-%E4%BD%9C%E4%B8%BA%E6%9B%BF%E4%BB%A3"><span class="toc-number">6.2.</span> <span class="toc-text">ipvlan 作为替代</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%B9%E5%99%A8%E9%97%B4%E9%80%9A%E4%BF%A1%E7%9A%84%E5%AE%9E%E9%99%85%E6%A8%A1%E5%BC%8F"><span class="toc-number">7.</span> <span class="toc-text">容器间通信的实际模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%B8%80%EF%BC%9A%E5%90%8C%E7%BD%91%E7%BB%9C%E7%9B%B4%E6%8E%A5%E8%AE%BF%E9%97%AE"><span class="toc-number">7.1.</span> <span class="toc-text">模式一：同网络直接访问</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%BA%8C%EF%BC%9A%E7%BD%91%E7%BB%9C%E5%88%86%E5%B1%82%E9%9A%94%E7%A6%BB"><span class="toc-number">7.2.</span> <span class="toc-text">模式二：网络分层隔离</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%B8%89%EF%BC%9A%E4%B8%8D%E9%9C%80%E8%A6%81%E7%BD%91%E7%BB%9C%E7%9A%84%E5%AE%B9%E5%99%A8"><span class="toc-number">7.3.</span> <span class="toc-text">模式三：不需要网络的容器</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%92%E6%9F%A5%E7%BD%91%E7%BB%9C%E9%97%AE%E9%A2%98"><span class="toc-number">8.</span> <span class="toc-text">排查网络问题</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E5%AE%B9%E5%99%A8%E7%9A%84%E7%BD%91%E7%BB%9C%E9%85%8D%E7%BD%AE"><span class="toc-number">8.1.</span> <span class="toc-text">查看容器的网络配置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B7%B2%E7%9F%A5-IP-%E5%8F%8D%E6%9F%A5%E5%AE%B9%E5%99%A8"><span class="toc-number">8.2.</span> <span class="toc-text">已知 IP 反查容器</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B8%B8%E7%94%A8%E8%AF%8A%E6%96%AD%E5%91%BD%E4%BB%A4"><span class="toc-number">8.3.</span> <span class="toc-text">常用诊断命令</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8A%93%E5%8C%85"><span class="toc-number">8.4.</span> <span class="toc-text">抓包</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">9.</span> <span class="toc-text">小结</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/ops/" title="Docker 日志、监控与镜像清理">Docker 日志、监控与镜像清理</a><time datetime="2026-12-09T09:25:00.000Z" title="Created 2026-12-09 17:25:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/compose/" title="Docker Compose：多容器编排基础">Docker Compose：多容器编排基础</a><time datetime="2026-12-09T09:20:00.000Z" title="Created 2026-12-09 17:20:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/network/" title="Docker 网络模型：桥接、自定义网络与端口映射">Docker 网络模型：桥接、自定义网络与端口映射</a><time datetime="2026-12-09T09:15:00.000Z" title="Created 2026-12-09 17:15:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/volumes/" title="Docker 数据持久化：卷、绑定挂载与 tmpfs">Docker 数据持久化：卷、绑定挂载与 tmpfs</a><time datetime="2026-12-09T09:10:00.000Z" title="Created 2026-12-09 17:10:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/dockerfile/" title="Dockerfile 编写：从基础指令到多阶段构建">Dockerfile 编写：从基础指令到多阶段构建</a><time datetime="2026-12-09T09:05:00.000Z" title="Created 2026-12-09 17:05:00">2026-12-09</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By stonegit</span><span class="framework-info"><span>Framework </span><a href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>Theme </span><a href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Reading Mode"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="Toggle Between Light and Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table of Contents"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.3"></script><script src="/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><!--busuanzi 兜底：官方接口偶发 502 且其脚本无重试机制，
+失败后 spinner 永久转圈。此处检测数值是否填充，未填充则重新请求。--><script>(function () {
+  var IDS = ['site_uv', 'site_pv', 'page_pv']
+  var MAX_TRY = 3
+  var TIMEOUT = 8000
+
+  function needsFix() {
+    for (var i = 0; i < IDS.length; i++) {
+      var el = document.getElementById('busuanzi_value_' + IDS[i])
+      if (el && !el.querySelector('.fa-spinner')) return false
+    }
+    return document.getElementById('busuanzi_value_site_uv') !== null ||
+           document.getElementById('busuanzi_value_site_pv') !== null
+  }
+
+  function fallback(tryCount) {
+    if (!needsFix()) return
+    if (tryCount > MAX_TRY) return
+    var cb = '__bsz_retry_' + Math.floor(Math.random() * 1e12)
+    var s = document.createElement('script')
+    var done = false
+    function cleanup() {
+      done = true
+      if (s.parentNode) s.parentNode.removeChild(s)
+    }
+    window[cb] = function (data) {
+      if (done) return
+      cleanup()
+      try {
+        for (var i = 0; i < IDS.length; i++) {
+          var el = document.getElementById('busuanzi_value_' + IDS[i])
+          if (el && data && data[IDS[i]] !== undefined) {
+            el.textContent = data[IDS[i]]
+          }
+        }
+      } catch (e) {}
+    }
+    s.src = '//busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb + '&t=' + Date.now()
+    s.async = true
+    s.onerror = s.onload = function () {
+      setTimeout(function () {
+        if (!done) cleanup()
+        if (needsFix()) setTimeout(function () { fallback(tryCount + 1) }, 500)
+      }, 1200)
+    }
+    document.head.appendChild(s)
+  }
+
+  function schedule() {
+    setTimeout(function () { fallback(1) }, TIMEOUT)
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', schedule)
+  } else {
+    schedule()
+  }
+  // Pjax 二次导航后重新兜底
+  document.addEventListener('pjax:complete', schedule)
+})()</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">Search</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  Loading Database</span></div><div class="local-search-input"><input placeholder="搜索文章..." type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

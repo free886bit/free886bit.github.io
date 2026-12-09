@@ -57036,6 +57036,3435 @@ ps：
       </tags>
   </entry>
   <entry>
+    <title>Debian 13 Trixie 安装与首次开机配置</title>
+    <url>//debian13/install/</url>
+    <content><![CDATA[版本背景Debian 13 的代号是 Trixie，2025 年 8 月 9 日发布，内核 6.12 LTS。相对于 Debian 12 的 6.1，这一版在硬件支持上有明显扩展：Wi-Fi 7、USB4 v2.0、MIDI 2.0 进入内核主线，RISC-V 64 位首次获得官方支持，i386 则退出常规支持序列。
+对使用者影响更直接的是软件栈的换代。
+
+
+
+组件
+Debian 12
+Debian 13
+
+
+
+内核
+6.1 LTS
+6.12 LTS
+
+
+Python
+3.11
+3.13
+
+
+GCC
+12.2
+14.2
+
+
+GNOME
+43
+48
+
+
+KDE Plasma
+5.27
+6.3
+
+
+OpenJDK
+17
+21
+
+
+软件包总数
+约 64,000
+69,830
+
+
+软件包总数从约 6.4 万增至 6.98 万，同时移除了约 8,800 个过时包。这个数字值得注意：它意味着 Debian 13 不是简单的增量更新，而是一次成体系的清理与替换。老系统里依赖某些已移除包的项目，升级后可能直接找不到依赖。
+本文假设你从零安装一台服务器或开发机，环境为 amd64 或 arm64。所有地址、主机名均为示例。
+下载正确的镜像Debian 官方提供三类镜像，用途完全不同：
+
+
+
+镜像
+大小
+适用场景
+
+
+
+debian-13.x.x-amd64-netinst.iso
+约 700 MB
+有线网络安装，推荐服务器
+
+
+debian-13.x.x-amd64-DVD-1.iso
+约 4 GB
+无网络环境，含常用软件
+
+
+debian-live-13.x.x-amd64-*.iso
+约 3 GB
+先试用再安装
+
+
+服务器首选 netinst。它只包含安装必需的基础包，其余从网络拉取，能保证装到的都是源里最新版本，也避免把一堆用不到的语言包和办公软件塞进系统。
+下载后务必校验。这一步经常被跳过，但网络传输损坏导致的安装失败很难排查：
+sha256sum debian-13.4.0-amd64-netinst.isocat SHA256SUMS | grep netinst
+
+两个哈希值必须完全一致。
+安装过程的关键选项安装界面里真正需要思考的只有几处，其余可以直接回车。
+分区方案服务器场景建议手动分区，给 /var 和 /home 独立空间。原因很简单：日志写满 /var 时，如果它和 / 是同一个分区，整台机器会直接不可写，连 SSH 登录都可能失败。
+
+
+
+挂载点
+建议大小
+文件系统
+说明
+
+
+
+/
+20 GB
+ext4
+系统核心
+
+
+/var
+剩余 30%
+ext4
+日志、数据库
+
+
+/home
+剩余 50%
+ext4
+用户数据
+
+
+swap
+内存大小或 4 GB
+swap
+休眠与内存兜底
+
+
+/var 单独分区的收益，只有在自己踩过一次日志写满的坑之后才会真正体会到。
+软件选择安装末段的 tasksel 界面，服务器只勾选两项：
+
+SSH server —— 远程管理必需
+standard system utilities —— 基础命令行工具
+
+桌面环境一项都不要勾。服务器装 GNOME 会带进约 1,200 个包，占用 2 GB 以上磁盘，而且多出一批监听端口和后台服务，等于凭空扩大攻击面。需要图形管理时，用 Web 面板或 ssh -X 转发单个程序，成本低得多。
+关于 root 密码Debian 安装器会问是否给 root 设密码。留空则 sudo 可用、root 被锁定，这是推荐做法。给 root 设了密码，普通用户默认就不在 sudo 组里，后续所有管理操作都得切换用户，反而更容易养成长期使用 root 的习惯。
+首次开机必须做的四件事装完重启，用创建的用户登录。以下四步建议在接入公网前完成。
+一、改用 SSH 密钥登录密码登录对公网暴露的机器来说风险过高，暴力破解是常态。先在客户端生成密钥并上传公钥：
+ssh-keygen -t ed25519 -C &quot;admin@example&quot;ssh-copy-id -i ~/.ssh/id_ed25519.pub admin@192.168.10.10
+
+确认能免密登录后，再修改服务器配置：
+sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.baksudo sed -i &#x27;s/^#\?PasswordAuthentication.*/PasswordAuthentication no/&#x27; /etc/ssh/sshd_configsudo sshd -tsudo systemctl reload ssh
+
+sshd -t 是语法检查，必须在 reload 之前跑。配置有语法错误时 reload 会失败，但如果先重启了服务，可能直接把自己锁在门外。
+改完不要关闭当前会话，另开一个终端验证能登录，再关旧会话。
+二、确认软件源Debian 13 的源文件是新格式 /etc/apt/sources.list.d/debian.sources，不再是传统的 sources.list。内容大致如下：
+Types: debURIs: http://deb.debian.org/debianSuites: trixie trixie-updatesComponents: main contrib non-free non-free-firmwareSigned-By: /usr/share/keyrings/debian-archive-keyring.gpgTypes: debURIs: http://security.debian.org/debian-securitySuites: trixie-securityComponents: main contrib non-free non-free-firmwareSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+新增的 non-free-firmware 组件是 Debian 13 的变化点。它专放硬件固件，与 non-free 分开，让固件可以在安装阶段就提供。无线网卡、部分显卡驱动都在这里。
+确认源可用：
+sudo apt updateapt policy
+
+apt policy 的输出会显示每个源的优先级和命中数量。如果某个源始终是 0 个包，通常是代号写错或网络不通。
+三、装齐基础工具最小安装缺不少常用命令，一次性补齐：
+sudo apt install -y curl wget vim htop tmux git ca-certificates \  gnupg lsb-release net-tools dnsutils unzip
+
+其中 ca-certificates 和 gnupg 后面装第三方软件源时必然用到，先装上能省一次回头。
+四、设置时区与主机名sudo timedatectl set-timezone Asia/Shanghaisudo hostnamectl set-hostname server-atimedatectl
+
+时区错了会带来一连串隐蔽问题：日志时间和实际对不上、cron 任务在错误的时间触发、TLS 证书校验异常。这类故障排查成本远高于现在改一下。
+验证系统状态四项配置完成后，做一次整体检查：
+# 系统版本cat /etc/debian_versionlsb_release -a# 内核uname -r# 服务失败项systemctl --failed# 磁盘df -hT# 监听端口ss -tulnp
+
+systemctl --failed 应该是空的。ss -tulnp 里除了 SSH 的 22 端口，不该有其他对外监听。服务器刚装好时最干净，此刻记下基线，后面出问题时才有对照。
+小结本文覆盖了从镜像选择到首次配置的完整链路。几个容易忽略但影响较大的点：
+
+服务器不装桌面环境，攻击面和体积都会小一个量级
+/var 独立分区，避免日志写满拖垮系统
+先验证密钥登录可用，再关闭密码认证
+sshd -t 检查语法后再 reload
+Debian 13 的源格式已换成 debian.sources，并新增 non-free-firmware 组件
+
+下一篇进入 apt 包管理，这是日常使用频率最高的部分。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>系统安装</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Debian 13 包管理：apt 的完整用法</title>
+    <url>//debian13/apt/</url>
+    <content><![CDATA[理解 apt 的分层初学者最容易困惑的一点：为什么有时候用 apt，有时候用 apt-get，还有 dpkg、aptitude。它们不是替代关系，而是分层关系。
+
+
+
+层级
+工具
+职责
+
+
+
+底层
+dpkg
+直接操作 .deb 文件，不处理依赖
+
+
+中层
+apt-get &#x2F; apt-cache
+依赖解析、网络下载、脚本化
+
+
+上层
+apt
+面向人使用，输出友好，合并了 get 和 cache
+
+
+替代
+aptitude
+更强的依赖冲突交互处理
+
+
+日常用 apt 足够。写脚本时用 apt-get，因为它的输出格式稳定，apt 明确声明「不保证输出兼容」，用于解析会有风险。dpkg 只在需要查某个文件属于哪个包、或手动装单个 .deb 时才用。
+源配置的实际结构Debian 13 使用 deb822 格式，文件在 /etc/apt/sources.list.d/。相比旧的单行格式，它支持多行描述、内嵌密钥，可读性更好。
+一个典型的国内镜像配置：
+Types: debURIs: https://mirrors.example.edu.cn/debianSuites: trixie trixie-updates trixie-backportsComponents: main contrib non-free non-free-firmwareSigned-By: /usr/share/keyrings/debian-archive-keyring.gpgTypes: debURIs: https://mirrors.example.edu.cn/debian-securitySuites: trixie-securityComponents: main contrib non-free non-free-firmwareSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+几个字段的作用：
+
+Suites —— trixie 是稳定版主体，trixie-updates 是稳定版内的常规更新，trixie-security 是安全补丁，trixie-backports 是较新软件的backport
+Components —— main 是纯自由软件，contrib 依赖非自由组件，non-free 是非自由软件，non-free-firmware 是固件
+Signed-By —— 指定校验用的公钥，Debian 13 起必须显式声明
+
+backports 需要谨慎使用。它的包来自 testing，可能在 stable 上未经充分测试。只在 trixie 里确实没有你需要的新版本时才开，并且用 -t trixie-backports 显式指定，不要让默认源变成 backports。
+日常操作速查更新与升级# 刷新索引，不安装任何东西sudo apt update# 列出可升级的包apt list --upgradable# 升级（会安装新包，但不会删除包）sudo apt upgrade# 完整升级（允许删除包以解决依赖）sudo apt full-upgrade
+
+upgrade 和 full-upgrade 的差别经常被忽略。upgrade 遇到需要删包才能升级的场景会跳过该包，full-upgrade 会直接删。内核大版本切换时必须用 full-upgrade，否则内核可能升不上去。
+查找与查询# 按名称/描述搜索apt search nginx# 显示包详情apt show nginx# 包内包含哪些文件dpkg -L nginx# 某个文件属于哪个包dpkg -S /usr/sbin/nginx# 已安装版本与可用版本apt policy nginx
+
+apt policy 是最有用的诊断命令。它输出三段：已安装版本、候选安装版本、各源的优先级。装不上或装错版本时，先看这个。
+安装与卸载# 安装sudo apt install nginx# 卸载，保留配置sudo apt remove nginx# 卸载并清除配置sudo apt purge nginx# 清理不再被依赖的包sudo apt autoremove# 清理下载缓存sudo apt clean
+
+remove 与 purge 的区别：remove 留下 /etc 下的配置文件，重装时沿用旧配置；purge 全删干净。排查「卸了重装还是老问题」时，多半是没 purge。
+版本锁定：hold有时某个包升级后会破坏服务，需要固定在当前版本：
+sudo apt-mark hold nginxapt-mark showholdsudo apt-mark unhold nginx
+
+hold 会让该包在 upgrade 时被跳过，并显示为「被保持」。这是临时手段，长期不升级会积累安全风险，应该在问题修复后及时解除。
+处理依赖冲突Debian 13 里最常见的依赖问题来自两处：混装了第三方源，或者手动 dpkg -i 装了依赖不全的包。
+遇到冲突时先看事实，不要急着强装：
+# 检查系统完整性sudo apt check# 修复损坏的依赖sudo apt --fix-broken install# 模拟执行，只看计划不真装sudo apt install -s 包名
+
+-s 参数很值得养成习惯。它会打印 apt 打算做什么，包括要删哪些包，但不实际执行。看到「将删除 40 个包」时，你有机会停下来。
+如果确实需要更强的交互式冲突解决，可以临时用 aptitude：
+sudo apt install aptitudesudo aptitude install 包名
+
+aptitude 在遇到冲突时会给出多个方案让你选，比如降级、替换、不装，比 apt 的「直接报错退出」更灵活。
+第三方源的正确添加方式常见做法是把第三方源混进 /etc/apt/sources.list.d/debian.sources，这会导致系统升级时该源被连带处理，出问题也很难定位。正确做法是每个第三方源一个独立文件，并使用独立密钥：
+# 下载并转换密钥到 keyring 格式curl -fsSL https://example.com/repo-key.asc | \  sudo gpg --dearmor -o /usr/share/keyrings/example.gpg# 写入独立源文件sudo tee /etc/apt/sources.list.d/example.sources &gt; /dev/null &lt;&lt;&#x27;EOF&#x27;Types: debURIs: https://repo.example.com/debianSuites: trixieComponents: mainSigned-By: /usr/share/keyrings/example.gpgEOFsudo apt update
+
+关键在于 Signed-By 指向专属密钥。如果所有源共用 Debian 官方密钥，任何一个源的密钥泄露都会影响全局。
+密钥下载这一步如果来自不可信站点，风险很高——相当于允许对方在你系统上执行任意安装脚本。只添加你明确信任的源。
+安全更新的优先级Debian 的安全更新走 trixie-security 源，与主源分开。这意味着只更新主源不会打上安全补丁，必须包含 security 源。
+检查安全更新是否已安装：
+# 查看可用的安全更新sudo apt list --upgradable 2&gt;/dev/null | grep -i security
+
+服务器建议开启自动安全更新：
+sudo apt install unattended-upgradessudo dpkg-reconfigure -plow unattended-upgrades
+
+配置文件在 /etc/apt/apt.conf.d/50unattended-upgrades，默认只装 security 源。这个默认值是合理的——自动装安全补丁、不自动装功能更新，避免半夜因升级引入新问题。
+但要清楚它的局限：内核和部分库更新后需要重启才生效。unattended-upgrades 不会自动重启，需要你自己规划窗口，或配置 needrestart 提示：
+sudo apt install needrestart
+
+登录时会提示哪些服务需要重启。
+常用诊断流程包管理出问题时，按顺序排查：
+# 1. 索引是否正常sudo apt update# 2. 系统依赖是否完整sudo apt check# 3. 具体包的版本来源apt policy 包名# 4. 模拟安装看计划sudo apt install -s 包名# 5. 修复破损状态sudo apt --fix-broken install
+
+大多数问题在第二步或第三步就能定位。真到第五步还修不好，通常是源配置本身有问题，需要检查 Signed-By 路径和 Suites 代号。
+小结
+apt 给人用，apt-get 给脚本用，dpkg 管单个文件
+upgrade 与 full-upgrade 的区别在是否允许删包
+apt policy 和 apt install -s 是两个最值得养成的检查习惯
+第三方源必须独立文件、独立密钥
+安全更新在单独的 security 源，只更新主源不会带上
+
+下一篇讲 systemd，这是管理服务的核心。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>apt</tag>
+        <tag>包管理</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>systemd 服务管理：从 unit 文件到日志排查</title>
+    <url>//debian13/systemd/</url>
+    <content><![CDATA[systemd 到底是干什么的争论 systemd 好坏的文章很多，但对使用者来说，只需记住它在 Debian 13 里承担三件事：
+
+
+
+职责
+对应命令
+
+
+
+启动系统、拉起服务
+systemctl
+
+
+收集日志
+journalctl
+
+
+定时任务、挂载、设备管理
+systemd.timer &#x2F; .mount &#x2F; .device
+
+
+很多老教程还在用 service 和 /etc/init.d/，这些在 Debian 13 里是兼容层，最终仍会转给 systemd。新写的东西直接用 systemctl。
+unit 类型全景systemd 用 unit 描述一切可管理对象，后缀标识类型：
+
+
+
+后缀
+用途
+例子
+
+
+
+.service
+后台服务
+nginx.service
+
+
+.timer
+定时任务
+logrotate.timer
+
+
+.socket
+套接字激活
+docker.socket
+
+
+.mount
+文件系统挂载
+var.mount
+
+
+.target
+服务分组
+multi-user.target
+
+
+.path
+路径变化触发
+watch.path
+
+
+日常打交道的 95% 是 .service 和 .timer。
+必备命令清单# 服务状态systemctl status nginx# 启动、停止、重启sudo systemctl start nginxsudo systemctl stop nginxsudo systemctl restart nginx# 重载配置而不中断服务（仅支持 reload 的服务有效）sudo systemctl reload nginx# 开机自启sudo systemctl enable nginxsudo systemctl disable nginx# 立即启动并设自启（常用组合）sudo systemctl enable --now nginx# 列出所有失败的服务systemctl --failed# 列出所有运行中的服务systemctl list-units --type=service --state=running
+
+enable 和 start 是两个独立动作。enable 只创建开机自启的符号链接，不启动；start 只启动，重启后不会自动起来。这两个混淆导致「重启服务器后服务不见了」是极常见的故障。
+读懂 status 输出systemctl status nginx 的输出包含的信息比表面看起来多：
+● nginx.service - A high performance web server and a reverse proxy server     Loaded: loaded (/lib/systemd/system/nginx.service; enabled; preset: enabled)     Active: active (running) since Tue 2026-12-09 10:12:03 CST; 2h 5min ago       Docs: man:nginx(8)   Main PID: 812 (nginx)      Tasks: 3 (limit: 4557)     Memory: 8.2M        CPU: 245ms     CGroup: /system.slice/nginx.service             ├─812 &quot;nginx: master process /usr/sbin/nginx -g daemon on; master_process on;&quot;             └─815 &quot;nginx: worker process&quot;
+
+几个关键字段：
+
+Loaded 后面的 enabled 表示开机自启已开启，disabled 表示未开
+Active 的 active (running) 是正常，failed 是失败，inactive (dead) 是未运行
+Main PID 与 CGroup 显示进程树，能看出实际启动了几个进程
+Memory 和 CPU 是 cgroup 统计的，比 ps 更准确
+
+排查服务起不来的第一步永远是 status，它通常会直接给出最后几行错误日志。
+编写自定义 unit自己写的服务放在 /etc/systemd/system/，不要放 /lib/systemd/system/——后者是软件包管理的目录，apt 升级时可能被覆盖。
+一个生产可用的模板：
+[Unit]Description=Example API ServiceDocumentation=https://example.com/docsAfter=network-online.targetWants=network-online.target[Service]Type=simpleUser=apiuserGroup=apiuserWorkingDirectory=/opt/example-apiEnvironment=&quot;NODE_ENV=production&quot;EnvironmentFile=-/etc/example-api/envExecStart=/usr/bin/node /opt/example-api/server.jsExecReload=/bin/kill -HUP $MAINPIDRestart=on-failureRestartSec=5sTimeoutStopSec=30# 安全加固NoNewPrivileges=truePrivateTmp=trueProtectSystem=strictProtectHome=trueReadWritePaths=/var/lib/example-apiLimitNOFILE=65535[Install]WantedBy=multi-user.target
+
+逐段解释。
+[Unit] 段After 和 Wants 常被混为一谈：
+
+
+
+指令
+含义
+
+
+
+After=
+只是排序，在网络就绪后才启动，但网络失败也照启动
+
+
+Wants=
+弱依赖，被依赖的 unit 失败不影响自己
+
+
+Requires=
+强依赖，被依赖的 unit 失败则自己也停止
+
+
+network-online.target 与 network.target 不同。前者等待网络真正可用（有 IP 地址），后者只表示网络栈初始化完成。需要在启动时访问网络的程序应该依赖 network-online.target。
+[Service] 段的 TypeType 决定 systemd 如何判断服务「已启动完成」：
+
+
+
+Type
+判断依据
+适用
+
+
+
+simple
+进程启动即视为完成
+前台运行的普通程序
+
+
+forking
+父进程退出、子进程接管
+传统守护进程
+
+
+notify
+程序主动发 sd_notify 通知
+支持 notify 的服务
+
+
+oneshot
+进程退出才算完成
+一次性任务
+
+
+写错 Type 会导致 systemd 误判服务状态。比如一个会 fork 到后台的程序写成 simple，systemd 会以为主进程已退出，随后判定服务失败并反复重启。
+重启策略Restart=on-failureRestartSec=5s
+
+Restart 的可选值：
+
+
+
+值
+行为
+
+
+
+no
+从不重启
+
+
+on-failure
+非零退出或被信号杀死时重启
+
+
+always
+任何情况都重启
+
+
+on-abnormal
+只在超时或被信号杀死时重启
+
+
+on-failure 是大多数服务的合理选择。但要注意：配置错误的程序会无限重启，systemd 默认有启动频率限制（10 秒内超过 5 次则进入 failed 状态），这个保护是必要的，不要随意关闭。
+安全加固项上面模板里的几行是 Debian 13 推荐的基础加固：
+
+
+
+指令
+效果
+
+
+
+NoNewPrivileges=true
+禁止通过 setuid 提权
+
+
+PrivateTmp=true
+独立 /tmp，隔离其他进程
+
+
+ProtectSystem=strict
+整个文件系统只读，除显式例外
+
+
+ProtectHome=true
+隐藏 /home、/root
+
+
+ReadWritePaths=
+在全部只读的前提下开放写权限
+
+
+ProtectSystem=strict 加上 ReadWritePaths 的组合效果最好：除了明确声明的目录，服务对整个文件系统都没有写权限。这样即使服务被攻破，攻击者也很难持久化。
+代价是需要确认服务真正需要写哪些路径，漏了就会报权限错误。建议先不加，跑通后再逐项开启，每次只加一个并验证。
+重新加载与生效改完 unit 文件后必须让 systemd 重读：
+sudo systemctl daemon-reloadsudo systemctl restart example-api
+
+只 restart 不 daemon-reload 是常见错误——systemd 用的仍是内存里缓存的旧版本，改了等于没改。
+验证 unit 文件语法：
+systemd-analyze verify /etc/systemd/system/example-api.service
+
+journalctl：日志的正确查法systemd 统一收集日志到 journal，不需要自己去翻 /var/log/ 下各种格式各异的文件。
+# 某服务的日志journalctl -u nginx# 实时跟踪journalctl -u nginx -f# 最近 100 行journalctl -u nginx -n 100# 今天以来的日志journalctl -u nginx --since today# 指定时间区间journalctl -u nginx --since &quot;2026-12-09 10:00&quot; --until &quot;2026-12-09 12:00&quot;# 只看错误级别journalctl -u nginx -p err# 本次启动以来的日志journalctl -b# 上一次启动的日志（排查重启原因）journalctl -b -1
+
+journalctl -b -1 是排查「服务器为什么重启了」的关键命令。它可以回看上一次开机的日志，包括关机前的最后输出。
+日志级别 -p 的取值：emerg &gt; alert &gt; crit &gt; err &gt; warning &gt; notice &gt; info &gt; debug。-p err 表示 err 及以上。
+日志磁盘占用控制journal 默认会持续增长，长期运行可能吃掉数 GB。检查与限制：
+# 当前占用journalctl --disk-usage# 只保留最近 500Msudo journalctl --vacuum-size=500M# 只保留最近 14 天sudo journalctl --vacuum-time=14d
+
+永久配置在 /etc/systemd/journald.conf：
+[Journal]Storage=persistentSystemMaxUse=1GSystemMaxFileSize=100MMaxRetentionSec=1month
+
+Storage=persistent 会让日志写到 /var/log/journal/，重启后仍保留。默认 auto 在 /var/log/journal/ 不存在时只存内存，重启即丢失。
+定时任务：用 timer 替代 cronsystemd timer 相比 cron 有几个实际优势：日志统一进 journal、支持随机延迟避免同时触发、能感知上次任务是否还在运行。
+一个每天凌晨 3 点执行的备份任务，分成两个文件：
+/etc/systemd/system/backup.service：
+[Unit]Description=Nightly Backup Job[Service]Type=oneshotUser=backupExecStart=/opt/scripts/backup.sh
+
+/etc/systemd/system/backup.timer：
+[Unit]Description=Run backup every night[Timer]OnCalendar=*-*-* 03:00:00Persistent=trueRandomizedDelaySec=300[Install]WantedBy=timers.target
+
+sudo systemctl daemon-reloadsudo systemctl enable --now backup.timersystemctl list-timers --all
+
+Persistent=true 表示如果预定时间机器关机，开机后会补跑一次。RandomizedDelaySec=300 加最多 5 分钟随机延迟，避免多台机器同时撞在同一秒。
+OnCalendar 的语法可以先测试：
+systemd-analyze calendar &quot;*-*-* 03:00:00&quot;systemd-analyze calendar &quot;Mon *-*-* 09:00:00&quot;
+
+小结
+enable 管开机自启，start 管立即启动，两件事
+自定义 unit 放 /etc/systemd/system/，改完必须 daemon-reload
+Type 写错会导致 systemd 误判服务状态，反复重启
+ProtectSystem=strict + ReadWritePaths 是高性价比的加固组合
+journalctl -b -1 用来排查上一次关机前的故障
+timer 比 cron 更适合现代系统，日志统一、支持补跑
+
+下一篇讲文件权限与用户管理，这是 Linux 安全的基础。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>systemd</tag>
+        <tag>服务管理</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Linux 文件权限、用户与 sudo 的正确用法</title>
+    <url>//debian13/permissions/</url>
+    <content><![CDATA[权限模型的基本结构Linux 的权限由三组身份乘以三种操作构成：
+
+
+
+
+读 r(4)
+写 w(2)
+执行 x(1)
+
+
+
+所有者 u
+允许
+允许
+允许
+
+
+属组 g
+允许
+允许
+允许
+
+
+其他 o
+允许
+允许
+允许
+
+
+三组用八进制表示，644 就是 rw-r--r--：所有者读写，组和其他只读。
+这个模型看起来简单，但有三个经常被忽略的细节：目录上 x 的含义与文件不同、suid&#x2F;sgid&#x2F;sticky 三个特殊位、以及 umask 如何影响新建文件。
+目录权限：x 不是「执行」对文件来说，x 表示可执行。对目录来说，含义完全不同：
+
+
+
+权限
+在目录上的含义
+
+
+
+r
+可以列出目录内容（ls）
+
+
+w
+可以在目录内创建、删除、重命名文件
+
+
+x
+可以进入目录（cd）、访问其中的文件
+
+
+这里有个反直觉的事实：目录的 w 权限允许删除目录内的文件，与文件自身权限无关。一个文件即使是 444 只读，只要它所在目录对你可写，你就能 rm 掉它。
+这解释了为什么 /tmp 需要 sticky 位：它是所有人可写的，如果没有特殊保护，任何用户都能删别人的临时文件。
+特殊权限位三组权限之外还有三个特殊位，用第四位八进制表示：
+
+
+
+位
+八进制
+名称
+作用
+
+
+
+suid
+4000
+Set User ID
+执行时以文件所有者身份运行
+
+
+sgid
+2000
+Set Group ID
+文件：以属组身份运行；目录：新建文件继承目录属组
+
+
+sticky
+1000
+Sticky
+只有文件所有者能删除该目录内的文件
+
+
+suid 的风险suid 是提权最直接的途径。/usr/bin/passwd 就是典型例子：普通用户执行它时以 root 身份运行，才能修改 /etc/shadow。
+但 suid 也是攻击者最想利用的东西。一个带 suid 且有漏洞的程序，等于给本地用户一把通往 root 的钥匙。
+审计系统中的 suid 文件：
+sudo find / -perm -4000 -type f 2&gt;/dev/null
+
+Debian 13 最小安装下通常只有十几个，且都是必要的系统工具。如果发现陌生路径下的 suid 文件，需要立刻调查——这往往是入侵痕迹。
+从安全角度，suid 应该尽可能少用。 需要提权的脚本不要用 suid，改用 sudo 精确授权，或者用 systemd 的 CapabilityBoundingSet 限制能力。
+sgid 在目录上的实用价值sgid 在目录上的行为很有用。设定后，该目录内新建的文件自动继承目录的属组，适合团队共享目录：
+sudo mkdir /srv/sharedsudo chgrp devteam /srv/sharedsudo chmod 2775 /srv/shared
+
+2775 里的 2 就是 sgid。此后任何人在 /srv/shared 下建文件，属组都自动是 devteam，不需要手动 chgrp。
+sticky 的正确场景sudo chmod 1777 /srv/uploads
+
+1777 表示任何人可写、但只能删自己的文件。除了 /tmp、/var/tmp，自建的可写上传目录也应该加这个位。
+umask 与默认权限新建文件的权限不是凭空来的，而是由 umask 从最大权限中减去：
+
+
+
+类型
+最大权限
+常见 umask
+实际结果
+
+
+
+普通文件
+666
+022
+644
+
+
+目录
+777
+022
+755
+
+
+查看当前 umask：
+umask
+
+注意 umask 是「掩码」，含义是去掉哪些位，而不是设为哪些位。
+为什么敏感文件要设 077umask 022 意味着新建文件默认其他人可读。对于备份、密钥、配置文件，这是不合适的：
+umask 077
+
+之后新建的文件都是 600，目录是 700，只有自己能访问。备份脚本开头加这一行，是很重要的一道防线——备份文件里通常包含数据库导出、私钥、配置文件，泄露一个就等于泄露全部。
+用户管理的正确姿势创建服务专用用户给每个服务独立用户，是隔离的基础。不要用 root 跑服务，也不要用同一个用户跑多个不相关的服务。
+# 创建系统用户，无登录 shell，无家目录sudo useradd --system --no-create-home --shell /usr/sbin/nologin apiuser# 需要家目录的场景sudo useradd --system --create-home --shell /usr/sbin/nologin backup
+
+--system 创建的 UID 在 100-999 区间，不会被普通用户占用。--shell /usr/sbin/nologin 禁止该用户登录，即使用密码泄露也无法 SSH。
+用户组的使用一个容易被忽略的事实：每个用户都有同名主组。用户 alice 创建后，默认属于 alice 组。
+把用户加入附加组：
+sudo usermod -aG docker alice
+
+-a 是必须的。不写 -a 只用 -G 会覆盖用户的所有附加组，让用户从其他组里掉出去。这是极常见的误操作。
+验证：
+id alicegroups alice
+
+注意：组成员变更对已登录会话不生效。用户需要重新登录（或执行 newgrp）才能获得新组权限。
+关于 docker 组的风险把用户加入 docker 组，等价于给该用户 root 权限。原因是 docker 守护进程以 root 运行，任何能操作 docker 的用户都能启动一个挂载宿主 / 的容器，从而读写任意文件。
+# 等价于 root 的提权方式docker run -v /:/host -it alpine chroot /host
+
+这不是 docker 的缺陷，而是设计使然。所以 docker 组成员应该被视为管理员角色，而不是「普通开发者」。生产环境更稳妥的做法是使用 rootless docker，或者通过 CI&#x2F;CD 下发部署权限，而不是直接给人 docker 组。
+sudo 的正确配置不要直接编辑 visudo 之外的路径/etc/sudoers 语法敏感，写错会导致任何人都无法 sudo。始终用 visudo 编辑，它会在保存时检查语法：
+sudo visudo
+
+更好的做法是用 visudo -f 编辑 /etc/sudoers.d/ 下的独立文件：
+sudo visudo -f /etc/sudoers.d/deploy
+
+精确授权而非全权限给 NOPASSWD: ALL 是最省事的做法，也是最危险的做法。更合理的写法是只授权具体命令：
+deploy ALL=(root) NOPASSWD: /bin/systemctl restart example-api, \                          /bin/systemctl status example-api
+
+这样 deploy 用户只能重启特定服务，不能做其他事。
+授权命令时的陷阱sudo 的白名单基于命令路径匹配，但很多命令本身可以执行任意操作，授权它们等于授权一切：
+
+
+
+危险命令
+为什么危险
+
+
+
+vim &#x2F; vi
+:!bash 可直接起 shell
+
+
+less &#x2F; more
+!bash 同上
+
+
+find
+-exec /bin/bash
+
+
+tar
+--to-command
+
+
+awk &#x2F; perl
+system() 调用
+
+
+授权这些命令时，必须配合限制。以 less 为例，可以设置环境变量禁用 !：
+Defaults:alice env_keep += &quot;LESS&quot;
+
+但这仍不彻底。最稳妥的原则是：只授权功能单一、无法逃逸到 shell 的命令。
+文件属性：比权限更强的一层chattr 可以在权限之上再加一层属性，连 root 都受约束：
+# 让文件无法被修改、删除、重命名（root 也不行）sudo chattr +i /etc/resolv.conf# 只允许追加（适合日志）sudo chattr +a /var/log/app.log# 查看属性lsattr /etc/resolv.conf# 解除sudo chattr -i /etc/resolv.conf
+
++i 常用于保护关键配置文件不被误改或被程序覆盖。代价是升级相关软件包时可能失败，需要临时解除。
+ACL：当三组权限不够用标准权限模型只能表达「所有者&#x2F;属组&#x2F;其他」三类，遇到「让 alice 能读写，bob 只能读，其他人都不能访问」就表达不了。这时用 ACL：
+# 给特定用户授权sudo setfacl -m u:alice:rw /srv/data/report.txtsudo setfacl -m u:bob:r /srv/data/report.txt# 给特定组授权sudo setfacl -m g:devteam:rx /srv/data# 查看getfacl /srv/data/report.txt# 设置默认 ACL，目录内新建文件自动继承sudo setfacl -d -m g:devteam:rw /srv/data# 移除sudo setfacl -x u:alice /srv/data/report.txt
+
+ACL 生效后，ls -l 的权限位末尾会多一个 + 号，提示存在额外规则。
+默认 ACL（-d）在共享目录场景很实用，新文件自动带上组权限，不用每次 chmod。
+权限审计清单定期检查以下几项，能发现大部分权限问题：
+# 1. 全局可写的文件（除 /tmp 外都应关注）sudo find / -xdev -type f -perm -0002 2&gt;/dev/null# 2. 全局可写的目录且无 sticky 位sudo find / -xdev -type d -perm -0002 ! -perm -1000 2&gt;/dev/null# 3. suid 文件清单sudo find / -xdev -perm -4000 -type f 2&gt;/dev/null# 4. 无主文件（属主用户不存在）sudo find / -xdev -nouser -o -nogroup 2&gt;/dev/null# 5. 家目录权限是否过宽ls -ld /home/*
+
+第 1 和第 2 项如果有非预期结果，是明确的风险信号。第 4 项出现大量无主文件，说明有人被删除但文件还在，可能是残留或入侵痕迹。
+小结
+目录的 w 允许删除内部文件，与文件自身权限无关
+suid 是提权途径，应尽可能减少，用 sudo 精确授权替代
+umask 077 是保护敏感文件的第一道防线
+usermod -aG 的 -a 不能省，否则覆盖原有附加组
+docker 组等价于 root 权限，不应随意授予
+sudo 白名单里的 vim、less、find 等都能逃逸到 shell
+chattr +i 和 ACL 是标准权限模型之外的两层补充
+
+下一篇讲磁盘、文件系统与存储管理。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>权限</tag>
+        <tag>安全</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>磁盘、分区与文件系统管理</title>
+    <url>//debian13/storage/</url>
+    <content><![CDATA[先看清现状在动任何磁盘操作之前，先弄清楚有什么。三个命令覆盖全部信息：
+# 块设备树状图（最直观）lsblk -f# 挂载情况与剩余空间df -hT# 目录占用（定位谁在吃空间）du -sh /var/* | sort -rh | head -10
+
+lsblk -f 会同时显示设备名、文件系统类型、UUID、挂载点，是判断磁盘结构的首选。df -hT 的 -T 带出文件系统类型，能区分 ext4、xfs、btrfs。
+加一个常被忽略但很关键的细节：df 显示的空间比预期少时，先检查是否有文件被删除但进程仍持有句柄。
+sudo lsof +L1
+
+这类文件的磁盘空间不会被释放，直到进程退出。日志文件被轮转后老进程没重启，是典型场景——df 显示满了，du 却找不到大文件。
+分区表：GPT 与 MBR
+
+
+对比项
+MBR
+GPT
+
+
+
+最大磁盘
+2 TB
+9.4 ZB
+
+
+主分区数
+4
+128
+
+
+分区表备份
+无
+有（尾部备份）
+
+
+UEFI 启动
+不支持
+必须
+
+
+Debian 13 默认
+仅老设备
+推荐
+
+
+新装机一律用 GPT。MBR 的 2 TB 上限和「4 个主分区」限制在现代环境里都是硬伤，而且 GPT 有分区表备份，主表损坏时能从备份恢复。
+查看分区表类型：
+sudo parted /dev/sdb print
+
+输出里 Partition Table: gpt 就是 GPT。
+分区操作：fdisk 与 partedfdisk 是交互式工具，适合手动操作；parted 支持脚本化，适合批量或自动化。
+一个完整的分区流程：
+# 查看sudo fdisk -l /dev/sdb# 进入交互模式sudo fdisk /dev/sdb
+
+fdisk 内部的常用键：
+
+
+
+键
+作用
+
+
+
+p
+打印当前分区表
+
+
+n
+新建分区
+
+
+d
+删除分区
+
+
+t
+修改分区类型
+
+
+w
+写入并退出
+
+
+q
+不保存退出
+
+
+w 之前的所有操作都只在内存中，q 退出则全部丢弃。这个设计让误操作可以反悔，但也要记住：敲了 w 就立刻生效，没有二次确认。
+GPT 下的分区类型GPT 的分区类型不再是 t 里的十六进制编号，而是 GUID。设置 EFI 系统分区时：
+Command (m for help): tPartition number: 1Partition type or alias: 1   # EFI System
+
+Linux 常用类型别名：
+
+
+
+别名
+用途
+
+
+
+1 或 uefi
+EFI 系统分区
+
+
+20 或 linux
+普通 Linux 文件系统
+
+
+19
+Linux swap
+
+
+24 或 lvm
+LVM 物理卷
+
+
+类型主要影响引导程序和自动挂载的识别，写错一般不影响手动挂载，但会让系统找不到启动分区。
+内核重读分区表分区写完后，内核可能还缓存旧的分区表：
+sudo partprobe /dev/sdb
+
+不执行这一步，mkfs 可能报「设备不存在」。如果 partprobe 也无效，说明分区正在使用中，需要 umount 后再试。
+文件系统选择Debian 13 支持多种文件系统，选型取决于用途：
+
+
+
+文件系统
+优势
+劣势
+适用
+
+
+
+ext4
+稳定、工具齐全、恢复手段多
+不支持快照、无数据校验
+通用首选
+
+
+XFS
+大文件性能好、并行度高
+不能缩小
+大容量存储、数据库
+
+
+Btrfs
+快照、校验和、压缩、子卷
+复杂度高、RAID5&#x2F;6 不可靠
+需要快照的场景
+
+
+ZFS
+数据完整性最强、快照成熟
+内存占用大、许可与内核集成问题
+数据重要且内存充足
+
+
+对家庭服务器和普通业务，ext4 是最省心的选择。它的 e2fsck 修复能力经受了长期验证，出问题时至少有明确的处理路径。
+Btrfs 的快照能力确实吸引人，但要注意它的 RAID5&#x2F;6 实现有已知的写入空洞问题，官方文档明确不建议用于生产。需要 RAID 时用 mdadm 或硬件卡，叠在 Btrfs 之上。
+格式化# ext4sudo mkfs.ext4 -L data -m 1 /dev/sdb1# XFSsudo mkfs.xfs -L data /dev/sdb1
+
+-m 1 是 ext4 的保留块比例，默认 5%。为 root 保留 5% 空间在大容量盘上是浪费（10 TB 盘会白留 500 GB），1% 对数据盘足够。系统盘保持默认，因为保留空间在磁盘将满时给关键进程留了余地。
+-L 设置卷标，后续可以用 LABEL=data 挂载，比记设备名稳妥。
+挂载与 fstab临时挂载：
+sudo mkdir -p /srv/datasudo mount /dev/sdb1 /srv/data
+
+永久挂载写 /etc/fstab。优先用 UUID 而不是设备名，因为设备名（/dev/sdb）会随插拔顺序变化：
+sudo blkid /dev/sdb1
+
+fstab 一行：
+UUID=12345678-abcd-1234-abcd-1234567890ab  /srv/data  ext4  defaults,noatime  0  2
+
+字段含义：
+
+
+
+字段
+说明
+
+
+
+设备
+UUID 或 LABEL
+
+
+挂载点
+目录路径
+
+
+类型
+ext4 &#x2F; xfs &#x2F; btrfs 等
+
+
+选项
+见下表
+
+
+dump
+一般填 0
+
+
+fsck 顺序
+根分区 1，其他 2，不检查 0
+
+
+常用挂载选项：
+
+
+
+选项
+作用
+
+
+
+defaults
+rw,suid,dev,exec,auto,nouser,async
+
+
+noatime
+不更新访问时间，减少写入
+
+
+nodiratime
+不更新目录访问时间
+
+
+ro
+只读挂载
+
+
+nofail
+挂载失败不阻塞启动
+
+
+noexec
+禁止执行文件
+
+
+noatime 值得加在数据盘上。默认的 relatime 虽然已经减少了很多写操作，但对读多写少的场景，noatime 能进一步降低磁盘写入。
+nofail 对非系统盘很重要。外部存储或网络盘挂载失败时，没有 nofail 会导致系统进入紧急模式，无法正常启动。
+网络存储还需要 _netdev：
+UUID=xxxx  /mnt/nas  ext4  defaults,_netdev,nofail  0  0
+
+_netdev 告诉 systemd 等网络就绪后再挂载。
+验证 fstab改完 fstab 必须验证，否则一次写错就可能让系统无法启动：
+sudo mount -a
+
+mount -a 会尝试挂载 fstab 里所有未挂载的条目，报错就说明配置有问题。这一步在重启前做，成本远低于进恢复模式修复。
+真要出了 fstab 错误导致进不了系统，启动时在 GRUB 菜单按 e 编辑，内核行末尾加 systemd.unit=emergency.target 进入紧急模式修复。
+swap 管理Debian 13 默认使用 swap 分区，但也可以后加 swap 文件：
+# 创建 4G swap 文件sudo fallocate -l 4G /swapfilesudo chmod 600 /swapfilesudo mkswap /swapfilesudo swapon /swapfile# 写入 fstabecho &#x27;/swapfile none swap sw 0 0&#x27; | sudo tee -a /etc/fstab
+
+chmod 600 不能省。swap 文件权限过宽时 swapon 会直接拒绝，因为内存内容可能包含敏感数据。
+调整 swap 倾向：
+# 查看当前值（默认 60）cat /proc/sys/vm/swappiness# 临时调整sudo sysctl vm.swappiness=10# 永久echo &#x27;vm.swappiness=10&#x27; | sudo tee /etc/sysctl.d/99-swap.conf
+
+服务器上 swappiness 通常调到 10 左右。默认值 60 意味着内存还有一半就开始用 swap，对延迟敏感的服务不友好；调到 10 则是只在真正吃紧时才交换。
+不过要清楚 swap 的根本局限：它只是把内存压力转成磁盘 I&#x2F;O，不能替代内存。内存长期不足时，调 swappiness 只是延缓问题。
+磁盘健康检查SMARTsudo apt install smartmontools# 是否支持 SMARTsudo smartctl -i /dev/sda# 健康状态sudo smartctl -H /dev/sda# 详细属性sudo smartctl -A /dev/sda
+
+关注三个指标：
+
+
+
+属性 ID
+名称
+含义
+
+
+
+5
+Reallocated_Sector_Ct
+已重映射扇区数，非 0 需警惕
+
+
+197
+Current_Pending_Sector
+待重映射扇区，非 0 说明有读错误
+
+
+199
+UDMA_CRC_Error_Count
+传输错误，通常查数据线
+
+
+-H 返回 PASSED 只代表「当前没到故障阈值」，不代表盘健康。属性 5 和 197 的原始值更有参考价值。
+定期巡检可以写成 timer：
+[Unit]Description=SMART health check[Service]Type=oneshotExecStart=/usr/sbin/smartctl -H -A /dev/sda
+
+文件系统检查ext4 建议定期检查，尤其是非正常关机后：
+# 只读检查，安全sudo e2fsck -n /dev/sdb1# 交互式修复（必须先卸载）sudo umount /srv/datasudo e2fsck -f -y /dev/sdb1
+
+-f 强制检查（即使标记为干净），-y 自动回答 yes。-y 有风险，它会对所有修复建议都回答是，可能造成数据丢失。生产环境建议不加 -y，逐项确认。
+磁盘容量规划分区大小分配有一个简单的经验法则：
+
+
+
+挂载点
+比例
+理由
+
+
+
+/
+20-30 GB
+系统与软件
+
+
+/var
+20-30%
+日志、数据库、容器
+
+
+/home
+40-50%
+用户数据
+
+
+swap
+内存或 4 GB
+兜底
+
+
+/var 单独分区在容器环境下尤其重要。docker 的镜像层、日志都在 /var/lib/docker，一个失控的容器能在几小时内写满几百 GB。如果 /var 和 / 同分区，整机直接不可用；独立分区则只影响容器相关服务，SSH 依然能登录排查。
+小结
+lsblk -f 一图看清设备、文件系统、挂载点
+df 满了但 du 找不到大文件，用 lsof +L1 查已删除但被持有的文件
+新盘一律 GPT，MBR 的 2 TB 上限是硬伤
+fstab 用 UUID，非系统盘必须加 nofail
+改完 fstab 一定 mount -a 验证
+ext4 的 -m 1 在大容量数据盘上能省出可观空间
+SMART 的 PASSED 不等于健康，要看属性 5 和 197
+/var 独立分区能隔离容器写满的风险
+
+下一篇讲网络配置，包括 Debian 13 的 ifupdown 和 NetworkManager 两套体系。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>磁盘</tag>
+        <tag>文件系统</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Debian 13 网络配置：从 ifupdown 到 NetworkManager</title>
+    <url>//debian13/network/</url>
+    <content><![CDATA[三套网络管理体系的共存Debian 的混乱点在于，同时存在三种网络配置方式，且会互相冲突：
+
+
+
+体系
+配置文件
+默认场景
+
+
+
+ifupdown
+/etc/network/interfaces
+传统服务器安装
+
+
+systemd-networkd
+/etc/systemd/network/*.network
+最小安装、容器
+
+
+NetworkManager
+/etc/NetworkManager/ 或 nmcli
+桌面环境
+
+
+关键原则：同一块网卡只能被一套体系管理。 同时启用两套，会出现「改了配置不生效」或「重启后配置被覆盖」的现象。
+先确认当前用的是哪套：
+# 查看谁在管理网卡systemctl status networkingsystemctl status NetworkManagersystemctl status systemd-networkd# 最直接：看接口状态networkctl statusnmcli device statusip -br addr
+
+哪个服务 active 且真正持有接口，就是当前生效的那套。
+节点一：临时调试命令在改配置文件之前，用 ip 命令临时测试是最快的方式，重启后自动失效：
+# 查看接口ip -br addrip -br link# 临时设 IPsudo ip addr add 192.168.10.10/24 dev eth0# 临时设网关sudo ip route add default via 192.168.10.1# 临时启用接口sudo ip link set eth0 up# 删除配置sudo ip addr del 192.168.10.10/24 dev eth0
+
+ifconfig、route、arp 已从 Debian 13 的默认安装中移除，属于 net-tools 包。它们对应的是 ip addr、ip route、ip neigh。新写的脚本应该直接用 ip。
+方案一：ifupdown（传统服务器）配置文件 /etc/network/interfaces。静态 IP 的写法：
+auto loiface lo inet loopbackauto eth0iface eth0 inet static    address 192.168.10.10/24    gateway 192.168.10.1    dns-nameservers 192.168.10.2 192.168.10.3    dns-search lan
+
+DHCP 写法：
+auto eth0iface eth0 inet dhcp
+
+应用配置：
+sudo systemctl restart networking
+
+注意 restart networking 会短暂断开所有网络连接，通过 SSH 操作时可能掉线。远程操作时更稳的做法是先准备好后续命令，或使用带超时保活的方式执行。
+双网卡与多路由一台机器有两块网卡时，路由优先级决定流量走哪条：
+auto eth0iface eth0 inet static    address 192.168.10.10/24    gateway 192.168.10.1    metric 100auto eth1iface eth1 inet static    address 192.168.20.10/24    gateway 192.168.20.1    metric 200
+
+metric 值小的优先。默认网关只会有一条，metric 决定「默认走哪边」。如果要实现「特定网段走 eth1、其余走 eth0」，需要策略路由，这部分内容较多，涉及 ip rule 和多张路由表。
+方案二：systemd-networkd（推荐用于服务器）systemd-networkd 的配置更结构化，每个接口一个 .network 文件，放在 /etc/systemd/network/。
+/etc/systemd/network/10-eth0.network：
+[Match]Name=eth0[Network]Address=192.168.10.10/24Gateway=192.168.10.1DNS=192.168.10.2DNS=192.168.10.3Domains=lan[DHCP]UseDNS=false
+
+启用：
+sudo systemctl enable --now systemd-networkdsudo systemctl restart systemd-networkd# 验证networkctl status eth0
+
+为什么更推荐 systemd-networkd
+
+
+对比项
+ifupdown
+systemd-networkd
+
+
+
+配置语法
+自定义文本格式
+ini 格式，有 schema
+
+
+依赖管理
+依赖 SysV 脚本
+原生 systemd unit
+
+
+状态查询
+ifconfig &#x2F; ip
+networkctl
+
+
+与容器集成
+一般
+好（配合 systemd-nspawn）
+
+
+支持 network namespace
+弱
+强
+
+
+systemd-networkd 与 systemd 深度集成，服务启动顺序、状态查询都统一。文件命名的数字前缀（10-）表示优先级，数字小的先匹配。
+匹配多个接口[Match]Name=enp*[Network]DHCP=yes
+
+Name=enp* 匹配所有 enp 开头的接口。Debian 13 使用可预测网络接口名（predictable names），常见前缀：
+
+
+
+前缀
+含义
+
+
+
+en
+以太网
+
+
+wl
+无线
+
+
+enp3s0
+PCI 总线 3、插槽 0 的以太网卡
+
+
+enx
+USB 网卡（MAC 地址派生）
+
+
+可预测命名避免了老式 eth0&#x2F;eth1 随插卡顺序漂移的问题。
+方案三：NetworkManager（桌面与移动设备）桌面环境用 NetworkManager 更方便，尤其是 Wi-Fi、企业远程接入等场景。
+# 查看设备nmcli device status# 查看连接nmcli connection show# 创建静态 IP 连接sudo nmcli connection add type ethernet ifname eth0 \  con-name static-eth0 \  ipv4.method manual \  ipv4.addresses 192.168.10.10/24 \  ipv4.gateway 192.168.10.1 \  ipv4.dns &quot;192.168.10.2 192.168.10.3&quot;# 启用sudo nmcli connection up static-eth0# Wi-Fi 连接sudo nmcli device wifi listsudo nmcli device wifi connect &quot;SSID名称&quot; password &quot;密码&quot;
+
+NetworkManager 的连接配置存在 /etc/NetworkManager/system-connections/，权限是 600，因为里面可能含 Wi-Fi 密码。
+不要把这些配置文件提交到 Git 或公开分享，Wi-Fi 密码是明文存储的。
+DNS 配置Debian 13 的 DNS 解析链路有两层：/etc/resolv.conf 与 systemd-resolved。默认安装不一定启用 systemd-resolved，需要确认：
+systemctl status systemd-resolvedcat /etc/resolv.confls -l /etc/resolv.conf
+
+如果 /etc/resolv.conf 是一个指向 /run/systemd/resolve/stub-resolv.conf 的符号链接，说明由 systemd-resolved 管理，直接编辑该文件无效，重启后会被覆盖。
+启用 systemd-resolved 的配置：
+/etc/systemd/resolved.conf：
+[Resolve]DNS=192.168.10.2 192.168.10.3FallbackDNS=223.5.5.5Domains=lanDNSSEC=allow-downgradeCache=yes
+
+sudo systemctl enable --now systemd-resolvedsudo systemctl restart systemd-resolvedresolvectl status
+
+测试解析路径排查 DNS 问题时，要区分「配置」和「实际生效」：
+# 系统实际使用的 DNSresolvectl status# 用系统配置解析getent hosts example.com# 绕过系统配置，直接问指定服务器dig @192.168.10.2 example.com# 对比公共 DNSdig @223.5.5.5 example.com
+
+getent hosts 会走完整的 NSS 链路（包括 /etc/hosts），而 dig 直接查 DNS。两者结果不同时，通常是 /etc/hosts 里有条目，或者 NSS 配置有问题。
+连通性排查顺序网络不通时，按层排查比乱试有效。顺序如下：
+# 1. 接口是否启用、有 IPip -br addr# 2. 路由表是否有默认网关ip route# 3. 网关是否可达ping -c 3 192.168.10.1# 4. 外网 IP 是否可达（跳过 DNS）ping -c 3 223.5.5.5# 5. DNS 是否正常dig example.com# 6. 端口是否可达nc -zv example.com 443# 7. 完整链路traceroute example.com
+
+这个顺序的价值在于每一步都能排除一类原因：
+
+
+
+步骤
+失败说明
+
+
+
+1
+网卡未启用或未拿到 IP
+
+
+2
+缺默认网关
+
+
+3
+局域网链路问题（线、交换机、VLAN）
+
+
+4
+路由或上游防火墙
+
+
+5
+仅 DNS 问题，网络本身是通的
+
+
+6
+目标端口被拦或服务未监听
+
+
+7
+看在哪一跳断掉
+
+
+第 4 步能 ping 通 IP 但第 5 步 dig 失败，就明确是 DNS 问题，不用再怀疑网络。
+防火墙基础Debian 13 默认不带防火墙规则，nftables 是内核层实际使用的框架，iptables 是兼容层。
+查看现有规则：
+sudo nft list ruleset
+
+nftables 的基本规则集结构：
+sudo nft add table inet filtersudo nft add chain inet filter input &#x27;&#123; type filter hook input priority 0; policy drop; &#125;&#x27;# 允许已建立的连接sudo nft add rule inet filter input ct state established,related accept# 允许回环sudo nft add rule inet filter input iif lo accept# 允许 SSHsudo nft add rule inet filter input tcp dport 22 accept
+
+policy drop 是默认拒绝，必须在设置前先放行 SSH，否则执行完立刻断连。安全顺序是：
+
+先加放行 SSH 的规则
+再加 policy drop
+另开会话验证能登录
+
+更省事的方式是用 ufw，它在 nftables 之上封装了简单接口：
+sudo apt install ufwsudo ufw default deny incomingsudo ufw default allow outgoingsudo ufw allow 22/tcpsudo ufw enablesudo ufw status verbose
+
+ufw enable 时会确认「可能中断 SSH 连接」，这正是它比直接写 nft 规则友好的地方。
+小结
+ifupdown、systemd-networkd、NetworkManager 三套体系，同一网卡只能一套管
+服务器推荐 systemd-networkd，桌面用 NetworkManager
+ifconfig 已不在默认安装，改用 ip
+/etc/resolv.conf 是符号链接时，直接编辑无效
+排查按「接口 → 路由 → 网关 → 外网 IP → DNS → 端口」顺序，每步排除一类原因
+防火墙设 policy drop 前，必须先放行 SSH
+Wi-Fi 配置文件含明文密码，不能入库或分享
+
+下一篇讲日志与故障排查，把前几篇的命令串成完整的排障思路。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>网络配置</tag>
+        <tag>systemd-networkd</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>日志体系与故障排查方法论</title>
+    <url>//debian13/logging/</url>
+    <content><![CDATA[日志分散在哪Debian 13 的日志不是集中在一个文件，而是按来源分几处：
+
+
+
+位置
+内容
+工具
+
+
+
+journal
+systemd 统一收集，含内核与服务
+journalctl
+
+
+/var/log/syslog
+通用系统消息（rsyslog）
+文本
+
+
+/var/log/auth.log
+认证、SSH、sudo
+文本
+
+
+/var/log/kern.log
+内核消息
+文本
+
+
+/var/log/dpkg.log
+软件包安装卸载
+文本
+
+
+/var/log/apt/
+apt 操作历史
+文本
+
+
+Debian 13 默认同时有 journald 和 rsyslog，两者并存不冲突：journald 存结构化日志（带元数据，可按字段过滤），rsyslog 把一部分转成文本文件。有 rsyslog 的好处是遇到 systemd 起不来时，还能翻文本日志。
+# 确认 rsyslog 是否在运行systemctl status rsyslog# 文本日志是否有内容ls -lh /var/log/syslog /var/log/auth.log
+
+journalctl 的实用技巧前一篇讲了基础用法，这里补充几个排查时真正好用的参数。
+# 按可执行文件名过滤（比 -u 更细）journalctl /usr/sbin/sshd# 按进程 PIDjournalctl _PID=1234# 按用户journalctl _UID=1000# 按优先级 + 时间journalctl -p warning --since &quot;1 hour ago&quot;# 输出为 JSON，便于程序处理journalctl -u nginx -o json-pretty -n 5# 只输出消息正文，不要元数据journalctl -u nginx -o cat# 内核日志（相当于 dmesg）journalctl -k
+
+-o cat 在把日志交给 grep 时特别有用，避免元数据前缀干扰匹配。
+按启动轮次排查systemd 每次启动都有一个编号，-b 用来定位特定轮次：
+# 所有启动记录journalctl --list-boots# 本次启动journalctl -b# 上一次启动（排「为什么重启了」的首选）journalctl -b -1# 上上次journalctl -b -2# 上一次启动的最后 100 行（看崩溃前发生了什么）journalctl -b -1 -n 100
+
+journalctl -b -1 -n 100 是排查意外重启的核心命令。它能给出重启前最后的系统输出，OOM 杀进程、内核 panic、硬件错误通常都在这里。
+排查 OOM内存不足时内核会杀掉进程（OOM Killer），但很多服务重启后看不出原因，只有日志里留了痕迹：
+journalctl -k | grep -i &quot;out of memory&quot;journalctl -k | grep -i &quot;killed process&quot;
+
+典型输出会指明被杀进程的 PID、名称、占用内存，以及当时的内存总量和可用量。如果这个服务经常被 OOM，说明内存规划有问题，调 swappiness 并不能解决。
+日志轮转日志会无限增长，logrotate 负责按规则切割、压缩、删除。
+# 系统配置cat /etc/logrotate.conf# 各服务自己的规则ls /etc/logrotate.d/
+
+一个典型的规则：
+/var/log/myapp/*.log &#123;    daily    rotate 14    compress    delaycompress    missingok    notifempty    create 0640 myapp myapp    sharedscripts    postrotate        systemctl reload myapp &gt; /dev/null 2&gt;&amp;1 || true    endscript&#125;
+
+逐项含义：
+
+
+
+指令
+作用
+
+
+
+daily
+每天轮转
+
+
+rotate 14
+保留 14 份
+
+
+compress
+旧日志 gzip
+
+
+delaycompress
+最近一份先不压缩（避免进程还在写）
+
+
+missingok
+文件不存在不报错
+
+
+notifempty
+空文件不轮转
+
+
+create
+新建文件并设权限
+
+
+postrotate
+轮转后执行（通常让进程重开文件句柄）
+
+
+postrotate 是关键。很多程序不会自动重开日志文件，切割后仍写向已被 rename 的旧句柄，导致「日志看着有切割，但新文件一直是空的」，同时旧文件持续变大——df 满了但 du 找不到的原因就在这里。
+测试配置而不实际执行：
+sudo logrotate -d /etc/logrotate.d/myapp
+
+-d 是 dry-run，打印将要做什么，不真正动文件。
+强制立即执行一次：
+sudo logrotate -f /etc/logrotate.d/myapp
+
+排障的通用框架上面都是工具，更重要的是思路。绝大多数故障可以按这个顺序收窄：
+第一步：确认现象边界不要直接去看日志，先问清楚三件事：
+
+什么时候开始的（时间点决定要查哪段日志）
+影响范围是单机、单服务，还是全部
+能否复现，什么操作触发
+
+这个信息决定了后面查什么。不确定开始时间，翻日志就没有方向。
+第二步：看服务状态systemctl --failedsystemctl status 服务名
+
+--failed 一眼看出哪个服务挂了。如果这里没有失败项，说明服务进程还活着，问题在别处（配置、上游依赖、网络）。
+第三步：按资源维度排查四个资源方向，用最简单的命令快速过一遍：
+# CPUtop -bn1 | head -20uptime# 内存free -h# OOM 记录journalctl -k | grep -i &quot;out of memory&quot;# 磁盘df -hT# inode 是否耗尽（磁盘有空间但无法创建文件）df -i# 网络ss -tulnp
+
+df -i 经常被漏掉。inode 耗尽时，df -h 显示还有空间，但任何创建文件的操作都失败，报「No space left on device」，极具迷惑性。小文件极多的场景（如邮件队列、session 文件）容易踩这个。
+# 按目录统计 inode 使用sudo find /var -xdev -printf &#x27;%h\n&#x27; | sort | uniq -c | sort -rn | head
+
+第四步：看日志的「最后一条」journalctl -u 服务名 -n 50 --no-pager
+
+聚焦最后几条。服务启动失败时，真正的错误通常在最后 5-10 行，前面都是正常启动过程的输出。
+第五步：复现并实时观察# 一个终端跟踪日志journalctl -u 服务名 -f# 另一个终端触发操作curl -v http://localhost:8080/health
+
+实时观察能把「操作」和「日志」精确对应，比事后翻日志高效得多。
+几个典型故障的判断服务启动失败systemctl status 服务名journalctl -u 服务名 -n 30
+
+判断方向：
+
+
+
+日志特征
+原因
+
+
+
+Permission denied
+权限、SELinux、文件属主
+
+
+Address already in use
+端口被占用
+
+
+No such file or directory
+路径错、工作目录不存在
+
+
+status=203/EXEC
+ExecStart 路径错或不可执行
+
+
+status=1/FAILURE
+程序自己退出，看程序输出
+
+
+timed out
+启动超时，Type 设置或程序卡住
+
+
+Address already in use 查谁占着端口：
+sudo ss -tulnp | grep :8080
+
+磁盘写满df -hdf -i
+
+如果 -h 显示满：
+# 从根开始逐层找sudo du -xhd1 / | sort -rh | headsudo du -xhd1 /var | sort -rh | head
+
+如果 -h 显示有空间但写不进去，看 -i。inode 满了就按上面统计小文件目录。
+如果 df 和 du 差异很大，查被删除但被持有的文件：
+sudo lsof +L1
+
+系统变慢# 负载uptime# 高负载但 CPU 空闲 → 通常是 I/O 等待top
+
+看 top 里的 %wa（I&#x2F;O 等待）。如果 %wa 很高而 CPU 空闲，问题在磁盘：
+sudo iotop -o
+
+-o 只显示有 I&#x2F;O 的进程，直接定位是哪个程序在读写。
+无法 SSH 登录按这个顺序：
+# 1. 服务是否在跑systemctl status ssh# 2. 是否监听正确端口ss -tulnp | grep ssh# 3. 认证失败原因journalctl -u ssh -n 50tail -f /var/log/auth.log# 4. 磁盘是否写满（会阻止登录）df -h# 5. 是否被 fail2ban 之类封了sudo fail2ban-client status sshd
+
+第 4 步容易被忽略。磁盘满时 SSH 无法创建 session 文件，认证看似成功却立刻断开，日志里只有很隐晦的提示。
+审计登录行为auth.log 记录所有认证事件，是安全审计的起点：
+# 成功登录sudo grep &quot;Accepted&quot; /var/log/auth.log | tail -20# 失败尝试sudo grep &quot;Failed password&quot; /var/log/auth.log | tail -20# 按来源 IP 统计失败次数（判断是否被爆破）sudo grep &quot;Failed password&quot; /var/log/auth.log | \  grep -oE &#x27;from [0-9.]+&#x27; | sort | uniq -c | sort -rn | head# sudo 使用记录sudo grep &quot;sudo:&quot; /var/log/auth.log | tail -20
+
+如果某个 IP 有几百次失败尝试，就是明确的爆破行为，应当封禁。更系统的做法是用 fail2ban 自动封禁。
+小结
+journald 与 rsyslog 并存，文本日志在 systemd 出问题时是退路
+journalctl -b -1 -n 100 排查意外重启
+-o cat 配合 grep 避免元数据干扰
+logrotate 的 postrotate 缺失会导致「切割了但还在写旧文件」
+df -i 查 inode 耗尽，这类故障 df -h 看不出来
+lsof +L1 查已删除但被持有的文件
+排障顺序：确认边界 → 服务状态 → 资源四维 → 日志末段 → 实时复现
+
+下一篇讲系统安全加固，把前面几篇的配置串成一套可执行的基线。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>日志</tag>
+        <tag>排障</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Debian 13 服务器安全加固基线</title>
+    <url>//debian13/hardening/</url>
+    <content><![CDATA[加固的思路服务器加固不是装一堆工具，而是逐项收敛「谁能进来、进来能做什么、做了留下什么痕迹」。
+按这个框架拆成四层：
+
+
+
+层次
+目标
+主要手段
+
+
+
+入口
+减少可进入的路径
+SSH 加固、关闭无用服务
+
+
+权限
+限制已进入者的能力
+最小权限、sudo 白名单
+
+
+隔离
+限制单点失陷的影响
+服务专用用户、systemd 沙箱
+
+
+可观测
+及时发现异常
+日志、审计、完整性检查
+
+
+下面按这四层给出一套可直接执行的基线。
+第一层：入口收敛SSH 是最需要加固的地方暴露在公网的 22 端口，会持续收到自动化爆破。这不是「会不会被攻击」的问题，而是「已经在被攻击」的既成事实。
+一个尽量收紧的配置，写入 /etc/ssh/sshd_config.d/99-hardening.conf：
+Port 22PermitRootLogin noPasswordAuthentication noPermitEmptyPasswords noPubkeyAuthentication yesMaxAuthTries 3MaxSessions 5LoginGraceTime 30ClientAliveInterval 300ClientAliveCountMax 2AllowUsers adminX11Forwarding noAllowAgentForwarding noAllowTcpForwarding no
+
+关键项说明：
+
+
+
+配置
+作用
+风险来源
+
+
+
+PermitRootLogin no
+禁止 root 直接登录
+root 是爆破的首选目标
+
+
+PasswordAuthentication no
+只允许密钥
+密码可被暴力破解
+
+
+MaxAuthTries 3
+单连接最多 3 次尝试
+降低单连接爆破效率
+
+
+LoginGraceTime 30
+认证超时 30 秒
+防止占用连接的慢速攻击
+
+
+ClientAliveInterval 300
+5 分钟无响应断开
+清理僵死连接
+
+
+AllowUsers admin
+白名单用户
+即使新增了用户也无法登录
+
+
+AllowTcpForwarding no
+禁端口转发
+防止被当作跳板
+
+
+AllowTcpForwarding no 值得特别说明。不加限制时，攻击者拿到一个低权限账号，就能把服务器当代理跳板，横向访问内网。除非明确需要，否则关掉。
+应用前必须验证改 SSH 配置的最大风险是把自己锁在外面。安全流程：
+# 1. 备份sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak# 2. 写配置sudo tee /etc/ssh/sshd_config.d/99-hardening.conf &gt; /dev/null &lt;&lt;&#x27;EOF&#x27;PasswordAuthentication noPermitRootLogin noMaxAuthTries 3EOF# 3. 语法检查（必须先做）sudo sshd -t# 4. 另开一个终端验证密钥能登录# 5. 确认无误后再 reloadsudo systemctl reload ssh
+
+第 4 步是底线。 不要关闭当前会话，另开窗口测试。如果配置有问题，当前会话还能救回来。
+语法检查通过但配置逻辑有误的情况也存在（比如 AllowUsers 写错用户名），所以实际登录验证不能省。
+关闭不需要的服务# 看所有监听端口ss -tulnp# 看所有运行中的服务systemctl list-units --type=service --state=running# 看开机自启的服务systemctl list-unit-files --state=enabled
+
+原则是：每个监听端口都要能说清用途。说不清的，停掉并禁用：
+sudo systemctl disable --now 服务名
+
+常见的不必要服务：
+
+
+
+服务
+用途
+服务器是否常需要
+
+
+
+avahi-daemon
+局域网设备发现
+通常不需要
+
+
+cups
+打印服务
+不需要
+
+
+bluetooth
+蓝牙
+不需要
+
+
+rpcbind
+NFS 依赖
+仅 NFS 需要
+
+
+第二层：权限收敛sudo 白名单不要给 NOPASSWD: ALL。按命令授权，并且注意前一篇提到的「能逃逸到 shell 的命令」问题：
+# /etc/sudoers.d/opsops ALL=(root) NOPASSWD: /bin/systemctl restart nginx, \                          /bin/systemctl reload nginx, \                          /bin/systemctl status nginx
+
+关键文件属性保护# 保护 fstab 不被篡改sudo chattr +i /etc/fstab# 保护 sudoerssudo chattr +i /etc/sudoers
+
+chattr +i 让文件不可修改、不可删除、不可重命名，连 root 直接 echo &gt; 也会失败。这挡住了「拿到 root 后植入持久化」的一部分路径。
+代价是升级相关软件包时会失败，需要临时 chattr -i。所以只对极少变动的关键文件使用，不要滥用。
+密码策略sudo apt install libpam-pwquality
+
+/etc/security/pwquality.conf：
+minlen = 12minclass = 3maxrepeat = 3
+
+
+
+
+参数
+含义
+
+
+
+minlen
+最小长度
+
+
+minclass
+至少几类字符（大写&#x2F;小写&#x2F;数字&#x2F;符号）
+
+
+maxrepeat
+最多连续重复字符数
+
+
+不过要清楚：在禁用密码登录的服务器上，密码策略的实际作用有限。它的价值主要在 sudo 密码和本地控制台登录。
+第三层：隔离服务专用用户每个服务独立用户，是「单点失陷不扩散」的基础：
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin appusersudo chown -R appuser:appuser /opt/myapp
+
+配合 systemd 的加固项（前面 systemd 篇讲过）：
+[Service]User=appuserNoNewPrivileges=truePrivateTmp=trueProtectSystem=strictProtectHome=trueReadWritePaths=/var/lib/myappCapabilityBoundingSet=
+
+CapabilityBoundingSet=（留空）表示丢弃所有内核能力。对不需要任何特权的服务，这是最强的一层限制。即使进程被完全控制，也无法执行 mount、修改网络配置、加载内核模块等操作。
+需要特权的服务按需保留：
+# 需要绑定 1024 以下端口AmbientCapabilities=CAP_NET_BIND_SERVICECapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+验证加固是否生效改完后检查服务的实际权限：
+# 查看进程的能力集sudo systemctl show 服务名 -p CapabilityBoundingSet# 查看进程的 namespace 隔离sudo lsns -p $(systemctl show -p MainPID --value 服务名)
+
+如果 ProtectSystem=strict 生效，进程看到的 /usr、/etc 应为只读。测试方法是在服务内尝试写入，应当失败。
+容器不等于隔离需要明确一点：Docker 默认的隔离强度弱于虚拟机。容器共享宿主内核，一个内核漏洞可能突破容器。真正需要强隔离时，考虑：
+
+
+
+方案
+隔离强度
+代价
+
+
+
+普通容器
+弱（共享内核）
+低
+
+
+rootless 容器
+中
+配置稍复杂
+
+
+gVisor &#x2F; Kata
+中高
+兼容性与性能损失
+
+
+虚拟机
+强
+资源开销大
+
+
+把容器当成「进程隔离 + 打包」而不是「安全边界」，这个认知很重要。
+第四层：可观测安装 fail2ban自动封禁反复失败的来源：
+sudo apt install fail2ban
+
+/etc/fail2ban/jail.local：
+[DEFAULT]bantime  = 1hfindtime = 10mmaxretry = 5backend  = systemd[sshd]enabled = trueport    = 22
+
+
+
+
+参数
+含义
+
+
+
+bantime
+封禁时长
+
+
+findtime
+统计窗口
+
+
+maxretry
+窗口内失败次数阈值
+
+
+sudo systemctl enable --now fail2bansudo fail2ban-client status sshd
+
+backend = systemd 让 fail2ban 从 journal 读日志，不依赖文本日志文件，在 journal-only 环境下也能工作。
+注意 fail2ban 的局限：它只能挡住自动化爆破，挡不住分布式低频攻击（每个 IP 只试一两次）。所以密钥登录仍然是主力防线，fail2ban 只是降低噪音。
+审计工具 auditd需要追踪「谁改了哪个文件」时用 auditd：
+sudo apt install auditd
+
+监控关键文件：
+# 监控 sudoers 的写入与属性变更sudo auditctl -w /etc/sudoers -p wa -k sudoers_change# 监控整个 /etc/passwd 相关sudo auditctl -w /etc/passwd -p wa -k user_change# 查看规则sudo auditctl -l# 查询事件sudo ausearch -k sudoers_change
+
+-p wa 表示监控写入（w）和属性变更（a）。-k 是自定义标签，便于检索。
+auditd 有性能开销，只监控真正关键的文件，不要全盘监控。
+文件完整性检查用 debsums 检查系统包文件是否被篡改：
+sudo apt install debsums# 检查所有已安装包sudo debsums -c# 只检查配置文件sudo debsums -e
+
+-c 输出所有校验和不匹配的文件。如果某个系统二进制文件的校验和不符，且不是你自己替换的，需要立刻调查。
+一套完整的检查清单加固完成后，用这份清单自检：
+# 1. SSH 配置sudo sshd -T | grep -E &quot;permitrootlogin|passwordauthentication|maxauthtries&quot;# 2. 监听端口ss -tulnp# 3. 失败的服务systemctl --failed# 4. 开机自启列表systemctl list-unit-files --state=enabled# 5. suid 文件sudo find / -xdev -perm -4000 -type f 2&gt;/dev/null# 6. 全局可写目录sudo find / -xdev -type d -perm -0002 ! -perm -1000 2&gt;/dev/null# 7. 最近登录记录last -20sudo grep &quot;Accepted&quot; /var/log/auth.log | tail -10# 8. 最近失败登录sudo grep &quot;Failed password&quot; /var/log/auth.log | tail -10# 9. fail2ban 状态sudo fail2ban-client status sshd# 10. 待安装的安全更新sudo apt list --upgradable 2&gt;/dev/null | grep -i security# 11. 文件系统只读检查mount | grep &quot; ro,&quot;# 12. 系统包完整性sudo debsums -c 2&gt;/dev/null | head
+
+建议把这份清单做成脚本，配合 timer 每周执行，输出结果对比基线。变化的项就是需要关注的。
+关于「加固到什么程度」加固没有终点，但有过度的风险：配置越复杂，出错概率越高；限制越严，正常运维越困难。最后因为太难用而全部放开，反而比不做更糟。
+合理的优先级：
+
+SSH 密钥登录 + 禁 root 登录 —— 收益最大，成本最低
+关闭无用服务 —— 直接减小攻击面
+自动安全更新 —— 挡住已知漏洞
+sudo 最小权限 —— 限制失陷后的扩散
+fail2ban —— 降低噪音与自动化攻击
+
+前四项做完，安全性已经超过绝大多数暴露在公网的主机。后面几项按实际需要增减。
+小结
+加固框架：入口收敛 → 权限收敛 → 隔离 → 可观测
+SSH 改配置前先 sshd -t，改完另开会话验证再 reload
+AllowTcpForwarding no 防止服务器被当跳板
+capabilityBoundingSet=（留空）对无特权服务是最强限制
+容器不等于安全边界，它共享宿主内核
+fail2ban 只能挡自动化爆破，密钥登录才是主力
+加固要平衡可用性，过度限制最终会被整体放弃
+
+这个系列到此结束。下一篇系列进入 Docker，把容器的原理和用法讲清楚。
+]]></content>
+      <categories>
+        <category>Debian 13 系统入门</category>
+      </categories>
+      <tags>
+        <tag>Debian</tag>
+        <tag>Linux</tag>
+        <tag>安全加固</tag>
+        <tag>SSH</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Docker 核心概念：镜像、容器与分层存储</title>
+    <url>//docker/core-concepts/</url>
+    <content><![CDATA[容器到底解决了什么问题在容器之前，部署一个应用要处理这些事：装对版本的解释器、配好系统依赖、确保环境变量一致、处理不同机器上的库版本差异。经典现象是「我本地能跑」——代码相同，环境不同。
+虚拟机解决了环境一致性，但代价是完整的操作系统开销。每个虚拟机要跑一套内核、init 系统、系统服务，动辄几百 MB 内存和几 GB 磁盘。
+容器是另一条路：它共享宿主内核，只隔离运行环境。
+
+
+
+对比项
+虚拟机
+容器
+
+
+
+隔离层
+硬件虚拟化
+内核 namespace + cgroup
+
+
+启动时间
+数十秒
+毫秒到秒级
+
+
+内存开销
+每实例数百 MB
+接近进程本身
+
+
+磁盘占用
+数 GB（含系统）
+MB 级（仅应用层）
+
+
+隔离强度
+强
+弱（共享内核）
+
+
+可运行异构系统
+可以
+不能
+
+
+这个表的最后一行是容器的根本限制：容器用的是宿主内核，所以 Linux 上跑不了 Windows 容器，ARM 机器上跑不了 amd64 镜像（除非用模拟）。
+三个核心概念镜像镜像是只读的模板，包含文件系统快照和启动配置。可以理解成一个打包好的文件系统压缩包，加上「启动时执行什么」的指令。
+镜像有几个特征：
+
+只读，一旦构建完成不可修改
+由多层叠加而成
+可被多个容器共享
+用内容寻址（sha256: 摘要）标识
+
+容器容器是镜像的运行实例，在只读镜像层之上加一层可写层。
+容器├── 可写层（容器独有的修改）└── 镜像层（只读，与其他容器共享）
+
+这个结构解释了一个常见现象：容器里写入的文件，容器删除后就没了。因为可写层跟着容器生命周期,docker rm 时一起销毁。需要持久化的数据必须放到卷里，这是后面一篇的主题。
+仓库仓库（Registry）是镜像的存储与分发服务。docker pull 从仓库拉，docker push 推上去。
+
+
+
+仓库
+说明
+
+
+
+Docker Hub
+默认公共仓库，免费镜像多但需注意可信度
+
+
+GitHub Container Registry
+ghcr.io
+
+
+私有仓库
+Harbor、registry:2 等自建
+
+
+Docker Hub 上的镜像不是都可信。任何人都能上传任意名称的镜像，ubuntu 这类官方镜像有认证标记，但相似名称（比如 ubunut）可能是恶意镜像。只从明确可信的来源拉取。
+分层存储的实际意义镜像分层不只是内部实现细节，它直接影响使用体验。
+假设一个典型 Node 应用的 Dockerfile：
+FROM node:22-alpineWORKDIR /appCOPY package.json .RUN npm installCOPY . .CMD [&quot;node&quot;, &quot;server.js&quot;]
+
+每一行指令产生一层：
+
+
+
+层
+内容
+大小
+
+
+
+1
+node:22-alpine 基础系统
+约 130 MB
+
+
+2
+WORKDIR
+0（元数据）
+
+
+3
+package.json
+几 KB
+
+
+4
+node_modules
+数十 MB
+
+
+5
+源代码
+数十 KB
+
+
+关键在于：层是缓存的。如果只改了源代码（第 5 层），前四层直接复用缓存，构建只需几秒。如果先 COPY . . 再 npm install，任何代码改动都会让 npm install 重跑——这就是 Dockerfile 里那条经典规则的由来：变化频率低的放前面。
+层共享多个镜像如果基于同一个基础镜像，这一层在磁盘上只存一份。拉取时也只下载缺的层：
+docker pull nginx:alpinedocker pull nginx:1.27-alpine
+
+第二个镜像通常只下载几十 KB，因为大部分层已存在。
+查看层docker history nginx:alpine
+
+输出显示每一层的大小和创建指令。0B 的层通常是元数据指令（ENV、CMD、EXPOSE）。
+安装 DockerDebian 13 的仓库里有 docker.io，但版本较旧。官方推荐用 Docker 自己的仓库：
+# 移除可能的旧版本sudo apt remove docker docker-engine docker.io containerd runc 2&gt;/dev/null# 安装依赖sudo apt updatesudo apt install -y ca-certificates curl gnupg# 添加 GPG 密钥sudo install -m 0755 -d /etc/apt/keyringscurl -fsSL https://download.docker.com/linux/debian/gpg | \  sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpgsudo chmod a+r /etc/apt/keyrings/docker.gpg# 添加仓库echo &quot;deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \https://download.docker.com/linux/debian trixie stable&quot; | \  sudo tee /etc/apt/sources.list.d/docker.list &gt; /dev/null# 安装sudo apt updatesudo apt install -y docker-ce docker-ce-cli containerd.io \  docker-buildx-plugin docker-compose-plugin
+
+trixie 是 Debian 13 的代号。如果安装时报「没有 Release 文件」，检查代号是否写对，或者该架构是否有对应仓库。
+验证：
+sudo docker run --rm hello-worlddocker versiondocker compose version
+
+关于国内网络从 Docker Hub 拉镜像在国内可能超时。可以配置镜像加速：
+/etc/docker/daemon.json：
+&#123;  &quot;registry-mirrors&quot;: [&quot;https://mirror.example.com&quot;]&#125;
+
+sudo systemctl daemon-reloadsudo systemctl restart dockerdocker info | grep -A3 &quot;Registry Mirrors&quot;
+
+镜像加速地址需从可信来源获取。使用第三方加速意味着该服务能看到你的全部拉取记录，也能返回篡改过的镜像内容——只使用你信任的加速服务。
+非 root 使用默认只有 root 能用 docker。加入 docker 组可以让普通用户使用，但前面提过：这等价于授予 root 权限。
+sudo usermod -aG docker $USER# 需要重新登录生效
+
+个人开发机这样处理可以接受。多用户服务器上更稳妥的是 rootless 模式：
+sudo apt install -y uidmap dbus-user-sessiondockerd-rootless-setuptool.sh install
+
+rootless 模式下，docker 守护进程以普通用户身份运行，即使容器逃逸也只拿到该用户权限。
+最常用的命令镜像操作# 拉取docker pull nginx:1.27-alpine# 列出本地镜像docker images# 查看详情docker inspect nginx:1.27-alpine# 删除docker rmi nginx:1.27-alpine# 搜索（Docker Hub）docker search nginx
+
+docker images 的 SIZE 列常被误解：它显示的是「未压缩大小」，实际磁盘占用可能更小，因为共享层只存一份。
+容器操作# 运行docker run -d --name web -p 8080:80 nginx:1.27-alpine# 前台交互docker run -it --rm debian:trixie bash# 列出运行中docker ps# 列出所有（含已停止）docker ps -a# 停止、启动、重启docker stop webdocker start webdocker restart web# 删除docker rm webdocker rm -f web# 进入运行中的容器docker exec -it web sh# 查看日志docker logs -f web# 查看资源占用docker stats
+
+docker run 的参数很多，几个高频的：
+
+
+
+参数
+作用
+
+
+
+-d
+后台运行
+
+
+-it
+交互 + 分配终端
+
+
+--rm
+退出后自动删除
+
+
+--name
+指定容器名
+
+
+-p 8080:80
+端口映射（宿主:容器）
+
+
+-v
+挂载卷
+
+
+-e
+环境变量
+
+
+--restart
+重启策略
+
+
+--network
+指定网络
+
+
+--rm 与 -it 的组合调试时最常用的模式：
+docker run -it --rm debian:trixie bash
+
+进去用完退出，容器自动删除。不写 --rm 的话，每次调试都留下一个已停止的容器，时间长了 docker ps -a 会堆积上百个无用条目。
+重启策略docker run -d --restart unless-stopped nginx
+
+
+
+
+策略
+行为
+
+
+
+no
+不自动重启（默认）
+
+
+on-failure
+非零退出时重启
+
+
+always
+总是重启
+
+
+unless-stopped
+除手动停止外都重启
+
+
+unless-stopped 是长期运行服务的合理选择。它和 always 的区别在于：手动 docker stop 后，重启宿主不会把它再拉起来。always 会，有时这不符合预期。
+run 背后的完整流程docker run nginx 这一条命令，内部经历这些步骤：
+
+检查本地是否有 nginx:latest 镜像
+没有则从仓库拉取
+在只读镜像层上加一个可写层
+创建网络接口并分配 IP
+创建 namespace（PID、网络、挂载、UTS、IPC）
+设置 cgroup 资源限制
+执行镜像的 ENTRYPOINT + CMD
+
+理解这个流程，遇到「容器起不来」时能更快定位是哪一步出了问题：
+
+
+
+现象
+可能的失败步骤
+
+
+
+pull access denied
+拉取失败，镜像名或权限问题
+
+
+port is already allocated
+网络步骤，端口冲突
+
+
+no such file or directory
+执行步骤，CMD 路径错
+
+
+容器立刻退出（Exited (0)）
+主进程执行完就结束了
+
+
+最后一条最常见。容器的主进程退出，容器就结束——它不是一个「开机后一直运行的操作系统」，而是「包裹一个进程」。所以 docker run -d ubuntu 会立刻退出，因为 ubuntu 默认的 CMD 是 bash，没有终端输入就退出了。
+容器与进程的关系这是理解 Docker 最重要的一个认知转变：
+# 容器里的进程，在宿主上也是一个普通进程docker run -d --name web nginxps aux | grep nginx
+
+在宿主上能看到 nginx 的 worker 进程，PID 是普通的系统 PID。容器只是在它外面套了 namespace 隔离，让它「看不到」其他进程。
+# 从宿主视角看容器进程docker top web
+
+因此：
+
+容器不能修改宿主内核参数（共享内核）
+容器的 ps 只显示自己 namespace 内的进程
+容器的 PID 1 是应用进程，不是 init（这带来僵尸进程回收问题，后面讲）
+
+小结
+镜像只读、分层、可共享；容器 &#x3D; 镜像 + 可写层
+分层缓存决定了 Dockerfile 的指令顺序，变化少的放前面
+docker 组等价于 root，多用户环境用 rootless
+--restart unless-stopped 是长期服务的选择
+容器包裹的是一个进程，主进程退出容器就结束
+容器共享宿主内核，隔离强度弱于虚拟机
+
+下一篇讲 Dockerfile，如何构建自己的镜像。
+]]></content>
+      <categories>
+        <category>Docker 容器入门</category>
+      </categories>
+      <tags>
+        <tag>Docker</tag>
+        <tag>容器</tag>
+        <tag>镜像</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Dockerfile 编写：从基础指令到多阶段构建</title>
+    <url>//docker/dockerfile/</url>
+    <content><![CDATA[Dockerfile 是什么Dockerfile 是一个文本文件，每行一条指令，描述如何从基础镜像构建出一个新镜像。
+docker build -t myapp:1.0 .
+
+末尾的 . 是构建上下文（build context）——Docker 会把该目录下的文件发送给构建引擎。这个细节很重要，它解释了两件事：
+
+为什么没有 .dockerignore 时构建很慢（把 node_modules、.git 也打包发送了）
+为什么 COPY ../xxx 会失败（上下文之外的路径无法访问）
+
+核心指令FROM一切的基础。
+FROM debian:trixie-slim
+
+永远指定具体标签。写 FROM debian 会等价于 debian:latest，某天上游更新后构建出的镜像会突然变化，这种不确定性在排障时非常难受。
+标签选择有个权衡：
+
+
+
+标签类型
+大小
+适用
+
+
+
+debian:trixie
+约 120 MB
+需要完整工具
+
+
+debian:trixie-slim
+约 75 MB
+大部分服务
+
+
+alpine:3.20
+约 8 MB
+追求体积（但用 musl）
+
+
+Alpine 体积小是基于 musl libc 和 BusyBox。代价是部分依赖 glibc 的二进制无法直接运行，Python 的某些科学计算包需要重新编译。选 Alpine 前先确认目标程序兼容。
+COPY 与 ADDCOPY package.json package-lock.json /app/ADD archive.tar.gz /app/
+
+
+
+
+指令
+能力
+
+
+
+COPY
+复制文件&#x2F;目录，语义明确
+
+
+ADD
+额外支持解压 tar 和 URL 下载
+
+
+优先用 COPY。ADD 的隐式行为（自动解压）容易造成意外，而且从 URL 下载不会校验完整性。需要解压就显式 RUN tar，需要下载就显式 RUN curl 并校验。
+RUN在构建时执行命令，产生新的一层。
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \      curl ca-certificates \    &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+这个写法有三处讲究：
+
+
+
+细节
+原因
+
+
+
+update 和 install 用 &amp;&amp; 连在一层
+分开写会导致 update 层被缓存，install 拿到过期索引
+
+
+--no-install-recommends
+不装推荐包，减少体积与攻击面
+
+
+rm -rf /var/lib/apt/lists/*
+清掉 apt 索引，省几十 MB
+
+
+第二条和第三条是镜像瘦身最有效的两个操作。
+WORKDIR 与 ENVWORKDIR /appENV NODE_ENV=productionENV PATH=/app/node_modules/.bin:$PATH
+
+WORKDIR 优于 RUN cd：cd 只对当前指令有效，WORKDIR 对所有后续指令生效。
+ENV 设置的值会持久存在于镜像中，运行时也能看到。因此：
+绝对不要在 ENV 里放密钥。镜像可以被任何人 docker inspect 查看，ENV SECRET_KEY=xxx 等于把密钥公开。构建时需要的密钥用 BuildKit 的 --mount=type=secret。
+EXPOSE 与端口EXPOSE 8080
+
+EXPOSE 只是文档声明，不实际开放端口。真正对外开放靠 docker run -p。写 EXPOSE 的价值在于让使用者知道该映射哪个端口。
+CMD 与 ENTRYPOINT这两个最容易混淆。
+
+
+
+指令
+作用
+是否被 docker run 后的参数覆盖
+
+
+
+ENTRYPOINT
+固定要执行的程序
+不覆盖，参数被追加
+
+
+CMD
+默认参数
+完全覆盖
+
+
+ENTRYPOINT [&quot;nginx&quot;]CMD [&quot;-g&quot;, &quot;daemon off;&quot;]
+
+运行 docker run mynginx → 执行 nginx -g &quot;daemon off;&quot;运行 docker run mynginx -v → 执行 nginx -v
+优先用 exec 形式（JSON 数组），而不是 shell 形式：
+CMD [&quot;node&quot;, &quot;server.js&quot;]     # exec 形式，node 是 PID 1CMD node server.js            # shell 形式，实际是 /bin/sh -c &quot;node server.js&quot;
+
+shell 形式会让 /bin/sh 成为 PID 1，node 变成它的子进程。这导致信号无法正确传递给应用——docker stop 发的 SIGTERM 到了 sh 上，node 收不到，最后只能等超时后 SIGKILL，应用无法优雅退出。
+完整示例：Node 应用FROM node:22-alpineWORKDIR /appCOPY package.json package-lock.json ./RUN npm ci --omit=devCOPY . .RUN addgroup -S app &amp;&amp; adduser -S app -G appUSER appEXPOSE 3000CMD [&quot;node&quot;, &quot;server.js&quot;]
+
+逐点说明：
+先 COPY 依赖清单再 npm ci —— 代码变了不会重跑依赖安装，充分利用缓存。
+npm ci 而不是 npm install —— ci 严格按 package-lock.json 安装，结果可复现；npm install 可能更新 lock 文件，导致构建不可重复。
+--omit=dev —— 不装开发依赖，减少体积。
+创建非 root 用户并 USER —— 这是最容易被忽略的安全项。默认容器以 root 运行，一旦应用被攻破，攻击者在容器内就是 root。虽然容器隔离限制了影响范围，但容器内 root 配合内核漏洞可能逃逸到宿主。
+USER 放在最后 —— 之前的 RUN 需要 root 权限安装。
+.dockerignorenode_modules.git.env*.logdistcoverageDockerfile.dockerignore
+
+不写这个文件，COPY . . 会把 node_modules（可能几百 MB）和 .git（含完整历史）一起打进镜像。既浪费体积，也可能泄露 .env 里的密钥。
+.env 必须忽略。这是最常见的密钥泄露途径。
+多阶段构建这是减小镜像体积最有效的手段。核心思路：构建环境和运行环境分开。
+问题场景一个 Go 应用，编译需要 Go 工具链（约 800 MB），运行时只需要一个二进制文件。
+单阶段（不推荐）FROM golang:1.23WORKDIR /appCOPY . .RUN go build -o server .CMD [&quot;./server&quot;]
+
+结果：镜像约 900 MB，其中 890 MB 是编译工具链，运行时完全用不到。
+多阶段# 构建阶段FROM golang:1.23-alpine AS builderWORKDIR /srcCOPY go.mod go.sum ./RUN go mod downloadCOPY . .RUN CGO_ENABLED=0 go build -ldflags=&quot;-s -w&quot; -o /server .# 运行阶段FROM alpine:3.20RUN apk add --no-cache ca-certificatesCOPY --from=builder /server /usr/local/bin/serverEXPOSE 8080USER 65534CMD [&quot;server&quot;]
+
+结果：镜像约 15 MB。
+三个优化点：
+
+
+
+优化
+效果
+
+
+
+多阶段构建
+只保留二进制，丢弃工具链
+
+
+CGO_ENABLED=0
+静态编译，不依赖 glibc，可用 alpine 甚至 scratch
+
+
+-ldflags=&quot;-s -w&quot;
+去掉符号表和调试信息，体积减 20-30%
+
+
+--from=builder 是核心语法：从前面某个阶段的文件系统里复制文件。
+极致：scratchFROM scratchCOPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/COPY --from=builder /server /serverENTRYPOINT [&quot;/server&quot;]
+
+scratch 是空镜像，最终镜像 &#x3D; 你的二进制 + 证书，约 10 MB。代价是没有 shell，无法 docker exec 进去调试，出问题只能看日志。
+没有调试需求的生产环境，这种方式很好；需要排查的场合，用 alpine 更实际。
+缓存优化实战Docker 的缓存规则：某层的指令和输入文件都没变，则复用缓存；一旦变化，其后所有层都失效。
+反例COPY . .RUN npm ci
+
+代码改一行 → COPY . . 层变化 → npm ci 全部重跑（几分钟）。
+正例COPY package.json package-lock.json ./RUN npm ciCOPY . .
+
+代码改一行 → 前两层缓存命中，只重跑最后一次 COPY（秒级）。
+这个顺序调整的价值随依赖安装耗时而增大。Python 的 pip install、Java 的 mvn dependency:go-offline、Rust 的 cargo build 同样适用。
+强制不用缓存docker build --no-cache -t myapp:1.0 .
+
+在怀疑缓存污染时使用，比如源里的包更新了但构建仍用旧缓存。
+构建参数与密钥ARG 与 ENV
+
+
+指令
+作用域
+可用位置
+
+
+
+ARG
+仅构建时
+Dockerfile 内，docker build --build-arg
+
+
+ENV
+构建时 + 运行时
+容器内也可读
+
+
+ARG 的值不会留在最终镜像的环境变量里，但它会留在构建历史中，docker history 能看到。所以 ARG 同样不适合放密钥。
+BuildKit secret# syntax=docker/dockerfile:1FROM node:22-alpineWORKDIR /appRUN --mount=type=secret,id=npmrc,target=/root/.npmrc \    npm ci --omit=dev
+
+docker build --secret id=npmrc,src=$HOME/.npmrc -t myapp:1.0 .
+
+密钥只在构建期间挂载，不进入任何镜像层，也不会留在构建缓存里。这是处理私有仓库凭据的正确方式。
+镜像瘦身清单按效果排序：
+# 1. 用 slim/alpine 基础镜像FROM debian:trixie-slim# 2. apt 不装推荐包，装完清索引RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends pkg \    &amp;&amp; rm -rf /var/lib/apt/lists/*# 3. 多阶段构建，只保留产物COPY --from=builder /out /app# 4. 编译型语言静态编译 + 去符号RUN CGO_ENABLED=0 go build -ldflags=&quot;-s -w&quot; -o /app/server# 5. 一条 RUN 里完成安装与清理（避免中间层残留）
+
+第 5 条值得强调：Docker 的每一层都会保留。下面两种写法结果完全不同：
+# 错误：清理发生在下一层，上一层的大文件仍存在RUN apt-get install -y big-packageRUN apt-get remove -y big-package# 正确：同一层内安装并清理RUN apt-get install -y big-package &amp;&amp; apt-get remove -y big-package
+
+第一种写法的镜像只增不减，因为删除操作发生在新的层，旧层的数据依然在镜像里。
+安全实践
+
+
+实践
+原因
+
+
+
+USER 非 root
+限制容器内失陷的影响
+
+
+固定基础镜像版本
+避免不可预期变更
+
+
+不在 ENV&#x2F;ARG 放密钥
+会留在镜像历史
+
+
+.dockerignore 排除 .env
+防止密钥打进镜像
+
+
+只装必需包
+减少攻击面与 CVE
+
+
+定期重建基础镜像
+获取安全补丁
+
+
+最后一条容易被忽略：基础镜像里的系统库会不断爆出新 CVE。只 docker build 而不更新 FROM 的版本，等于一直用着带漏洞的基础层。定期重新构建（或用 CI 定时构建）是必要的。
+扫描镜像漏洞：
+docker scout quickview myapp:1.0# 或trivy image myapp:1.0
+
+小结
+每行指令一层，缓存从变化点开始全部失效 → 变化少的放前面
+COPY 优于 ADD，语义明确无隐式行为
+apt 的 update + install + 清理必须在一层内完成
+exec 形式（JSON 数组）的 CMD 才能正确接收信号
+多阶段构建是瘦身的核心手段，Go 类应用可从 900 MB 降到 15 MB
+密钥用 --mount=type=secret，不要用 ENV&#x2F;ARG
+必须 USER 切非 root
+
+下一篇讲数据持久化，也就是卷与挂载。
+]]></content>
+      <categories>
+        <category>Docker 容器入门</category>
+      </categories>
+      <tags>
+        <tag>Docker</tag>
+        <tag>Dockerfile</tag>
+        <tag>镜像构建</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Docker 数据持久化：卷、绑定挂载与 tmpfs</title>
+    <url>//docker/volumes/</url>
+    <content><![CDATA[为什么容器里的数据会丢前面提过容器的结构：只读镜像层 + 可写层。可写层的生命周期跟着容器走。
+docker run -d --name db postgres:16docker exec db psql -U postgres -c &quot;CREATE TABLE t(a int);&quot;docker rm -f dbdocker run -d --name db postgres:16# 表没了
+
+这不是 bug，而是容器设计的核心特性：容器应该是无状态的、可随时替换的。需要持久保存的东西必须放在容器之外。
+Docker 提供三种挂载方式：
+
+
+
+类型
+存储位置
+管理方
+适用
+
+
+
+卷（volume）
+/var/lib/docker/volumes/
+Docker
+生产数据
+
+
+绑定挂载（bind mount）
+宿主任意路径
+用户
+配置、开发
+
+
+tmpfs
+内存
+Docker
+敏感临时数据
+
+
+卷（Volume）创建与使用# 创建docker volume create pgdata# 查看docker volume lsdocker volume inspect pgdata# 使用docker run -d --name db \  -v pgdata:/var/lib/postgresql/data \  postgres:16# 删除（容器必须已删除）docker volume rm pgdata# 清理无用卷docker volume prune
+
+卷的优势卷是 Docker 管理的存储，有几个实际好处：
+
+
+
+特性
+说明
+
+
+
+与宿主路径解耦
+不关心宿主目录结构
+
+
+跨平台一致
+Linux&#x2F;Windows&#x2F;macOS 行为一致
+
+
+可备份迁移
+docker volume 命令直接操作
+
+
+支持驱动
+可挂 NFS、云存储
+
+
+不受权限干扰
+不像 bind mount 那样容易踩 UID 问题
+
+
+生产环境应优先用卷。绑定挂载在 SELinux 开启的系统、或者容器内 UID 与宿主不一致时，会遇到权限问题；卷由 Docker 管理，这些坑少很多。
+匿名卷-v /path 只写容器内路径，不指定宿主路径，Docker 会自动创建一个随机名称的卷：
+docker run -d -v /var/lib/postgresql/data postgres:16docker volume ls# 出现一串 64 位哈希名的卷
+
+匿名卷的问题是无法追踪——容器删了之后卷还在，但不知道是哪个服务的数据。永远显式命名。
+很多官方镜像的 Dockerfile 里写了 VOLUME，即使你不加 -v 也会自动创建匿名卷。这就是 docker volume ls 里莫名多出一堆哈希卷的原因。
+VOLUME 指令的坑VOLUME /var/lib/postgresql/data
+
+一旦 Dockerfile 声明了 VOLUME，后续的 RUN 指令对该路径的修改都不会保留。原因是 VOLUME 之后该路径变成了挂载点，写入落在匿名卷里，而匿名卷在构建结束后被丢弃。
+典型故障：
+FROM postgres:16VOLUME /var/lib/postgresql/dataRUN echo &quot;配置&quot; &gt; /var/lib/postgresql/data/conf# 这个 RUN 的修改在最终镜像中不存在
+
+如果确实需要在构建时写入数据目录，把 VOLUME 放到最后，或者干脆不写（让使用者自己挂载）。
+绑定挂载（Bind Mount）基本用法docker run -d --name nginx \  -v /etc/nginx/conf.d:/etc/nginx/conf.d:ro \  -v /srv/www:/usr/share/nginx/html:ro \  nginx:1.27-alpine
+
+宿主路径:容器路径:选项，选项常用：
+
+
+
+选项
+作用
+
+
+
+ro
+只读
+
+
+rw
+读写（默认）
+
+
+z &#x2F; Z
+SELinux 标签（Z 私有，z 共享）
+
+
+更明确的语法-v 有歧义：-v pgdata:/data 是卷，-v /srv/data:/data 是绑定挂载，区别只在第一个字符是不是 /。用 --mount 可以避免：
+docker run -d --name nginx \  --mount type=bind,source=/srv/www,target=/usr/share/nginx/html,readonly \  nginx:1.27-alpine
+
+--mount 的优势：
+
+语义明确，不用猜是卷还是绑定
+源路径不存在时直接报错，而 -v 会自动创建一个空目录（这个行为很容易造成「挂了但里面是空的」的困惑）
+参数有名字，可读性好
+
+推荐一律用 --mount，尤其在脚本和 compose 文件里。
+权限问题的根源绑定挂载最常见的故障是权限不足：
+docker run --rm -v /srv/data:/data alpine touch /data/test# touch: /data/test: Permission denied
+
+原因：容器内进程以某个 UID 运行，而宿主目录的属主是另一个 UID。虽然 UID 数字可能相同，但容器内没有对应的用户名，或者目录属主是 root。
+三种处理方式：
+# 1. 让容器以宿主目录的属主 UID 运行docker run --user $(id -u):$(id -g) -v /srv/data:/data alpine touch /data/test# 2. 调整宿主目录属主（与容器内 UID 对齐）sudo chown -R 1000:1000 /srv/data# 3. 用命名卷（Docker 自动处理初始权限）docker run -v data:/data alpine touch /data/test
+
+第一种方式最干净，但要确认容器内应用支持任意 UID 运行。有些镜像假设自己就是某个固定 UID，切换后会出现其他问题。
+tmpfs数据只存在内存，容器停止即消失：
+docker run -d --name app \  --tmpfs /tmp:rw,size=100m,mode=1777 \  myapp:1.0
+
+或者用 --mount：
+--mount type=tmpfs,destination=/tmp,tmpfs-size=104857600
+
+适用场景：存放临时文件、session、脱敏后的中间数据。好处是不落盘，即使宿主的磁盘被取证分析，这些数据也不在。
+只读根文件系统进一步的安全措施，让整个容器根文件系统只读，只有明确声明的路径可写：
+docker run -d --name app \  --read-only \  --tmpfs /tmp \  -v appdata:/var/lib/app \  myapp:1.0
+
+--read-only 让容器无法修改任何文件（除了 tmpfs 和挂载点）。即使应用被攻破，攻击者也无法写入 webshell 或替换二进制。
+代价是需要确认应用真正需要写哪些路径：
+docker run --rm --read-only myapp:1.0# 观察报错，逐个补上需要的 tmpfs 或卷
+
+备份与迁移备份卷卷的内容在 /var/lib/docker/volumes/ 下，但不要直接复制那个目录——权限和元数据可能导致问题。标准做法是用临时容器打包：
+docker run --rm \  -v pgdata:/data \  -v $(pwd):/backup \  alpine tar czf /backup/pgdata-$(date +%F).tar.gz -C /data .
+
+这个命令启动一个临时 alpine 容器，同时挂载两个卷：源数据卷和当前目录。然后 tar 打包。
+恢复卷# 新建卷docker volume create pgdata-restore# 解包进去docker run --rm \  -v pgdata-restore:/data \  -v $(pwd):/backup \  alpine sh -c &quot;cd /data &amp;&amp; tar xzf /backup/pgdata-2026-12-09.tar.gz&quot;
+
+迁移到另一台机器# 源机器：导出docker run --rm -v pgdata:/data -v $(pwd):/b alpine \  tar czf /b/pgdata.tar.gz -C /data .scp pgdata.tar.gz user@192.168.10.20:/tmp/# 目标机器：导入ssh user@192.168.10.20docker volume create pgdatadocker run --rm -v pgdata:/data -v /tmp:/b alpine \  sh -c &quot;cd /data &amp;&amp; tar xzf /b/pgdata.tar.gz&quot;
+
+数据库的特殊性数据库不能热备份数据目录。直接 tar 一个正在运行的 PostgreSQL&#x2F;MySQL 数据目录，得到的备份可能是损坏的——文件系统层面的复制无法保证事务一致性。
+正确做法：
+
+
+
+数据库
+正确方式
+
+
+
+PostgreSQL
+pg_dump &#x2F; pg_basebackup
+
+
+MySQL&#x2F;MariaDB
+mysqldump &#x2F; xtrabackup
+
+
+Redis
+BGSAVE 后复制 RDB
+
+
+SQLite
+sqlite3 .backup
+
+
+# PostgreSQL 逻辑备份docker exec db pg_dump -U postgres mydb &gt; mydb-$(date +%F).sql# 恢复docker exec -i db psql -U postgres mydb &lt; mydb-2026-12-09.sql
+
+只有在数据库完全停止的情况下，才可以直接复制数据目录。
+关于卷的隐患排查# 所有卷及其占用docker system df -v# 悬空卷（没有容器引用）docker volume ls -f dangling=true# 清理docker volume prune
+
+docker volume prune 会删除所有未被容器引用的卷。这个命令有数据丢失风险——比如你刚删掉数据库容器准备重建，此时卷处于「无引用」状态，prune 会把数据删掉。
+执行前先确认：
+docker volume ls -f dangling=true
+
+看清列表再决定，不要直接 -f 强制跳过确认。
+挂载方式选择建议
+
+
+场景
+推荐
+理由
+
+
+
+数据库数据
+命名卷
+权限由 Docker 处理，性能好
+
+
+应用配置
+绑定挂载 + :ro
+方便修改、纳入版本管理
+
+
+静态文件
+绑定挂载 + :ro
+可直接替换
+
+
+日志（需宿主查看）
+绑定挂载
+便于外部工具处理
+
+
+上传目录
+命名卷
+避免 UID 冲突
+
+
+临时文件
+tmpfs
+不落盘
+
+
+跨主机共享
+卷 + NFS 驱动
+集中存储
+
+
+小结
+容器可写层随容器销毁，持久数据必须放卷
+生产优先命名卷，避开绑定挂载的权限坑
+--mount 比 -v 语义清晰，路径不存在会报错
+VOLUME 指令之后对该路径的 RUN 写入不会保留
+--read-only + tmpfs 是有效的容器加固手段
+数据库必须用 pg_dump 等逻辑备份，不能热拷数据目录
+docker volume prune 有数据丢失风险，先查 dangling 列表
+
+下一篇讲容器网络，包括桥接、自定义网络与跨容器通信。
+]]></content>
+      <categories>
+        <category>Docker 容器入门</category>
+      </categories>
+      <tags>
+        <tag>Docker</tag>
+        <tag>数据卷</tag>
+        <tag>持久化</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Docker 网络模型：桥接、自定义网络与端口映射</title>
+    <url>//docker/network/</url>
+    <content><![CDATA[Docker 的四类网络docker network ls
+
+默认创建三个：
+
+
+
+网络
+驱动
+用途
+
+
+
+bridge
+bridge
+默认网络，容器默认接入
+
+
+host
+host
+直接使用宿主网络栈
+
+
+none
+null
+无网络
+
+
+加上可自建的 macvlan、overlay，共五类常用驱动。
+
+
+
+驱动
+隔离方式
+跨主机
+适用
+
+
+
+bridge
+NAT + 虚拟网桥
+否
+单机容器通信
+
+
+host
+直接共享宿主栈
+否
+高性能、无 NAT
+
+
+macvlan
+独立 MAC，接入物理网
+否
+容器需要局域网 IP
+
+
+overlay
+VXLAN 隧道
+是（Swarm）
+多机集群
+
+
+none
+完全隔离
+—
+纯计算任务
+
+
+默认 bridge 的问题初学者常直接 docker run 然后试图用容器名互相访问，结果失败。原因是默认 bridge 网络不支持自动 DNS 解析。
+# 默认网络：容器名无法解析docker run -d --name web nginxdocker run --rm --link web alpine ping -c1 web# ping: bad address &#x27;web&#x27;
+
+即使加了 --link（已废弃的机制），也只是单向且无法动态更新。
+结论：永远不要用默认 bridge 网络跑多容器应用，一律自建网络。
+自定义 bridge 网络创建与使用docker network create app-netdocker run -d --name web --network app-net nginxdocker run -d --name api --network app-net myapi:1.0
+
+此时 api 可以直接用 web 这个主机名访问，无需知道 IP：
+docker exec api ping -c1 webdocker exec api curl http://web
+
+原理：Docker 在自定义网络上内置了 DNS 服务器（127.0.0.11），自动把容器名、容器别名解析为容器 IP。IP 变化时自动更新，不需要重启。
+这是最重要的一个区别
+
+
+
+默认 bridge
+自定义 bridge
+
+
+
+容器名 DNS 解析
+不支持
+支持
+
+
+网络别名
+不支持
+支持（--network-alias）
+
+
+隔离性
+所有容器同网
+按网络隔离
+
+
+动态加入
+需重建
+docker network connect 可热加
+
+
+网络别名docker run -d --name api-v2 --network app-net \  --network-alias api \  myapi:2.0
+
+api-v2 在 app-net 内同时可以用 api 这个名字访问。这为蓝绿切换提供了基础：新版本容器起好后，停掉旧容器，客户端代码里的主机名不用改。
+热加入网络# 运行中的容器加入另一个网络docker network connect other-net api# 查看容器的网络docker inspect api --format &#x27;&#123;&#123;json .NetworkSettings.Networks&#125;&#125;&#x27; | jq# 断开docker network disconnect other-net api
+
+一个容器可以同时接入多个网络，这是实现「前端网络」与「后端网络」隔离的基础。
+端口映射语法-p 8080:80        # 宿主 8080 → 容器 80-p 127.0.0.1:8080:80   # 只监听宿主回环-p 8080:80/udp    # UDP-p 8080           # 随机宿主端口
+
+绑定地址的重要性不加 IP 时，Docker 默认监听 0.0.0.0，也就是所有网卡，包括公网网卡。
+docker run -d -p 5432:5432 postgres:16
+
+这条命令会让 PostgreSQL 暴露在所有网络上。如果机器有公网 IP，数据库就直接可被访问。
+正确做法是显式绑定内网或回环地址：
+# 只允许本机访问（反向代理转发）docker run -d -p 127.0.0.1:5432:5432 postgres:16# 只允许内网访问docker run -d -p 192.168.10.10:8080:80 nginx
+
+这是一条必须养成的习惯。数据库、缓存、管理面板这类服务不应该直接暴露端口，而应通过反向代理或加密隧道访问。
+端口冲突docker: Error response from daemon: driver failed programming external connectivity: Bind for 0.0.0.0:8080 failed: port is already allocated.
+
+查谁占着：
+sudo ss -tulnp | grep :8080
+
+docker ps 只显示容器映射的端口，宿主上的其他进程（比如自己装的 nginx）也会占用。两者都要查。
+host 网络docker run -d --network host nginx
+
+容器直接使用宿主网络栈，没有 NAT，性能最好。
+
+
+
+优点
+缺点
+
+
+
+无 NAT 开销，性能接近原生
+端口无法隔离，直接冲突
+
+
+无需端口映射
+容器间不隔离
+
+
+可见宿主所有网络接口
+无法用 -p
+
+
+host 模式在 Linux 上可用，Docker Desktop（macOS&#x2F;Windows）上行为不同（实际跑在虚拟机里），容易造成环境差异。
+适用场景：网络性能敏感（如高吞吐代理）、需要访问宿主全部网络工具（如网络诊断容器）。
+macvlan：给容器分配局域网 IP容器需要像物理设备一样出现在局域网里（比如被路由器 DHCP 分配 IP、需要被局域网其他设备直接访问），用 macvlan。
+# 先在宿主确认物理网卡和网段ip -br addr# 创建 macvlan 网络docker network create -d macvlan \  --subnet=192.168.10.0/24 \  --gateway=192.168.10.1 \  --ip-range=192.168.10.200/28 \  -o parent=eth0 \  macvlan-net
+
+
+
+
+参数
+说明
+
+
+
+--subnet
+局域网网段
+
+
+--gateway
+局域网网关
+
+
+--ip-range
+分配给容器的 IP 段（避免与 DHCP 冲突）
+
+
+-o parent
+绑定的物理网卡
+
+
+docker run -d --network macvlan-net --ip 192.168.10.201 nginx
+
+容器会获得 192.168.10.201，局域网内其他设备可以直接访问它，不需要端口映射。
+macvlan 的已知限制宿主无法直接访问 macvlan 容器。这是 macvlan 的结构性限制：宿主网卡和容器网卡在同一网段但相互隔离。要解决需要在宿主上再建一个 macvlan 接口：
+sudo ip link add macv0 link eth0 type macvlan mode bridgesudo ip addr add 192.168.10.250/32 dev macv0sudo ip link set macv0 upsudo ip route add 192.168.10.200/28 dev macv0
+
+另外，很多无线网卡不支持 macvlan，需要有线连接。
+ipvlan 作为替代ipvlan 与 macvlan 类似但共享 MAC 地址，适合有 MAC 数量限制的环境（某些交换机或 Wi-Fi）。代价是 DHCP 通常不可用，必须静态配 IP。
+容器间通信的实际模式模式一：同网络直接访问docker network create backenddocker run -d --name db --network backend postgres:16docker run -d --name api --network backend myapi:1.0
+
+api 里连 db:5432 即可，Docker DNS 负责解析。
+模式二：网络分层隔离前端只暴露必要端口，后端完全不出网：
+docker network create frontenddocker network create backend# 反向代理同时接入两个网络docker run -d --name proxy \  --network frontend \  -p 127.0.0.1:8080:80 \  nginx:1.27-alpinedocker network connect backend proxy# 应用只在内网docker run -d --name api --network backend myapi:1.0# 数据库只在内网，且不发布端口docker run -d --name db --network backend postgres:16
+
+结果：
+
+
+
+容器
+可从宿主访问
+可从外网访问
+
+
+
+proxy
+是（127.0.0.1:8080）
+否（除非再加映射）
+
+
+api
+否
+否
+
+
+db
+否
+否
+
+
+这是最推荐的生产结构：只有反向代理对外，其余全部隔离在内部网络。
+模式三：不需要网络的容器纯计算任务（批处理、编解码）可以完全断网：
+docker run --rm --network none myworker:1.0
+
+没有网络接口，容器内的代码即使被注入也无法外联。这是一种低成本的加固。
+排查网络问题查看容器的网络配置docker inspect api --format &#x27;&#123;&#123;json .NetworkSettings.Networks&#125;&#125;&#x27; | python3 -m json.tool
+
+输出含 IP、网关、MAC、网络 ID。
+docker inspect api --format &#x27;&#123;&#123;.NetworkSettings.Networks.backend.IPAddress&#125;&#125;&#x27;
+
+已知 IP 反查容器docker network inspect backend
+
+常用诊断命令# 容器内 DNS 是否正常docker exec api cat /etc/resolv.conf# 应包含 127.0.0.11docker exec api nslookup db# 容器内能否连通docker exec api ping -c 2 dbdocker exec api nc -zv db 5432# 从宿主测试端口映射curl -v http://127.0.0.1:8080/
+
+如果容器内能 ping 通但端口连不上，说明是服务没监听或监听地址错误——很多服务默认只监听 127.0.0.1，容器内其他容器访问不到，需要配置成监听 0.0.0.0。
+这是容器网络最高频的故障：应用在容器内绑定了 localhost，导致只有容器自己访问得到。
+抓包# 在宿主上抓 docker0 网桥的流量sudo tcpdump -i docker0 -n port 5432# 或直接进容器抓docker run --rm --net container:api nicolaka/netshoot tcpdump -i eth0 -n
+
+--net container:api 让新容器共享受测容器的网络命名空间，可以直接抓它的包，不需要在业务镜像里装 tcpdump。
+小结
+默认 bridge 不支持容器名 DNS，多容器应用必须自建网络
+端口映射不加 IP 等于监听所有网卡 → 必须显式绑定 127.0.0.1 或内网地址
+生产结构：只有反向代理对外，应用与数据库只在内部网络
+macvlan 容器拿局域网 IP，但宿主默认访问不到，需要额外建接口
+容器内应用必须监听 0.0.0.0，绑 127.0.0.1 会导致其他容器访问不了
+--net container:xxx 可以共享网络栈抓包
+
+下一篇讲 Docker Compose，把多容器应用组织起来。
+]]></content>
+      <categories>
+        <category>Docker 容器入门</category>
+      </categories>
+      <tags>
+        <tag>Docker</tag>
+        <tag>网络</tag>
+        <tag>容器通信</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Docker Compose：多容器编排基础</title>
+    <url>//docker/compose/</url>
+    <content><![CDATA[为什么需要 Compose一个典型应用至少三个容器：反向代理、应用、数据库。用 docker run 逐个启动，需要记住每个容器的全套参数、启动顺序、网络、卷：
+docker network create app-netdocker volume create pgdatadocker run -d --name db --network app-net \  -v pgdata:/var/lib/postgresql/data \  -e POSTGRES_PASSWORD_FILE=/run/secrets/pgpass \  postgres:16docker run -d --name api --network app-net \  -e DATABASE_URL=postgres://postgres@db:5432/app \  -p 127.0.0.1:8080:8080 \  myapi:1.0
+
+问题很明显：不可复现、无法版本管理、换台机器要重敲一遍、改一个参数得删容器重建。
+Compose 把这些声明在一个 YAML 文件里，一条命令启动全部。
+文件结构文件名 compose.yaml（旧版 docker-compose.yml 仍兼容）。
+services:  db:    image: postgres:16    environment:      POSTGRES_DB: app      POSTGRES_USER: app      POSTGRES_PASSWORD_FILE: /run/secrets/pgpass    volumes:      - pgdata:/var/lib/postgresql/data    secrets:      - pgpass    healthcheck:      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U app -d app&quot;]      interval: 10s      timeout: 5s      retries: 5      start_period: 30s    restart: unless-stopped  api:    build:      context: .      dockerfile: Dockerfile    image: myapi:1.0    environment:      DATABASE_URL: postgres://app@db:5432/app    depends_on:      db:        condition: service_healthy    ports:      - &quot;127.0.0.1:8080:8080&quot;    restart: unless-stopped  proxy:    image: nginx:1.27-alpine    volumes:      - ./nginx/conf.d:/etc/nginx/conf.d:ro    ports:      - &quot;127.0.0.1:8081:80&quot;    depends_on:      - api    restart: unless-stoppedvolumes:  pgdata:secrets:  pgpass:    file: ./secrets/pgpass.txt
+
+注意 version: 字段在新版 Compose 中已废弃，不再需要。
+关键字段详解depends_on 与启动顺序depends_on:  db:    condition: service_healthy
+
+简单写法 depends_on: [db] 只保证容器已启动，不保证服务可用。Postgres 容器启动后要几秒钟完成初始化，此时应用连上去会失败。
+三种 condition：
+
+
+
+条件
+含义
+
+
+
+service_started
+容器已启动（默认）
+
+
+service_healthy
+healthcheck 通过
+
+
+service_completed_successfully
+一次性任务成功结束（适合迁移脚本）
+
+
+service_healthy 需要被依赖的服务定义了 healthcheck。两者配合才是可靠的启动顺序保障。
+不过要清楚 depends_on 的局限：它只管启动，不管运行期间的故障。数据库运行中挂掉，应用不会自动重启。真正的健壮性需要在应用层实现重连。
+healthcheckhealthcheck:  test: [&quot;CMD&quot;, &quot;curl&quot;, &quot;-f&quot;, &quot;http://localhost:8080/health&quot;]  interval: 30s  timeout: 10s  retries: 3  start_period: 40s
+
+
+
+
+参数
+含义
+
+
+
+test
+检查命令，退出码 0 为健康
+
+
+interval
+检查间隔
+
+
+timeout
+单次超时
+
+
+retries
+连续失败几次判定不健康
+
+
+start_period
+启动宽限期，此期间失败不计入 retries
+
+
+start_period 很重要。没有它，应用启动慢时会被判定不健康，进而触发重启，形成「启动慢 → 判定失败 → 重启 → 更慢」的恶性循环。
+查看健康状态：
+docker compose ps# STATUS 列会显示 (healthy) / (unhealthy) / (health: starting)
+
+构建与服务api:  build:    context: .    dockerfile: Dockerfile    args:      NODE_ENV: production  image: myapi:1.0
+
+build 和 image 同时存在时：Compose 会构建镜像并打上 image 指定的标签。这样既能用本地构建，也能推到仓库复用。
+args 传构建参数，对应 Dockerfile 里的 ARG。
+环境变量三种注入方式：
+# 1. 直接写（会进 compose 配置，不适合密钥）environment:  NODE_ENV: production# 2. 列表形式environment:  - NODE_ENV=production  - LOG_LEVEL=info# 3. 从 .env 文件读取（只写变量名）environment:  - DATABASE_URL
+
+第三种最值得用。.env 文件：
+DATABASE_URL=postgres://app@db:5432/appLOG_LEVEL=info
+
+Compose 会自动加载同目录下的 .env。.env 必须加入 .gitignore，这是密钥泄露最常见的路径。
+也可以显式指定环境文件：
+api:  env_file:    - .env    - .env.production
+
+变量插值compose.yaml 里可以用 $&#123;VAR&#125; 引用环境变量：
+ports:  - &quot;$&#123;BIND_ADDR:-127.0.0.1&#125;:8080:8080&quot;
+
+:- 是默认值语法：变量未设置时用 127.0.0.1。
+这在多环境部署时很有用：
+image: myapi:$&#123;TAG:-latest&#125;ports:  - &quot;$&#123;BIND_ADDR&#125;:8080:8080&quot;
+
+TAG=1.2.3 BIND_ADDR=192.168.10.10 docker compose up -d
+
+常用命令# 启动（后台）docker compose up -d# 启动并构建docker compose up -d --build# 查看状态docker compose ps# 查看日志docker compose logs -f api# 只看最近 100 行docker compose logs --tail 100 api# 停止（保留容器和卷）docker compose stop# 停止并删除容器（保留卷）docker compose down# 删除容器 + 卷（数据会丢）docker compose down -v# 重启单个服务docker compose restart api# 重建单个服务docker compose up -d --force-recreate api# 执行命令docker compose exec api sh# 一次性命令docker compose run --rm api npm run migrate# 查看配置（含插值后的结果，排查配置问题很有用）docker compose config# 拉取最新镜像docker compose pull# 列出镜像docker compose images
+
+down 与 down -v 的区别
+
+
+命令
+容器
+网络
+卷
+数据
+
+
+
+stop
+保留
+保留
+保留
+保留
+
+
+down
+删除
+删除
+保留
+保留
+
+
+down -v
+删除
+删除
+删除
+丢失
+
+
+down -v 会删除命名卷，数据库数据一起没。这条命令要极其谨慎地使用，尤其是在生产环境。
+compose config 的价值改配置后各种「为什么不生效」，用这个命令能直接看到插值结果：
+docker compose config
+
+它会打印完全展开的配置（包括环境变量替换、默认值、合并结果）。如果某个变量是空的，这里一眼能看出来。
+项目隔离Compose 用一个「项目名」前缀隔离资源。默认取目录名：
+# 在 /srv/myapp 下执行docker compose up -d# 容器名变成 myapp-api-1、卷变成 myapp_pgdata
+
+显式指定：
+docker compose -p myapp-prod up -d
+
+或者用环境变量：
+COMPOSE_PROJECT_NAME=myapp-prod docker compose up -d
+
+这个机制让同一台机器跑多套环境成为可能：
+# 测试环境docker compose -p app-test -f compose.yaml -f compose.test.yaml up -d# 生产环境docker compose -p app-prod up -d
+
+多文件叠加Compose 支持多个文件叠加，后者覆盖前者：
+docker compose -f compose.yaml -f compose.prod.yaml up -d
+
+compose.prod.yaml 只写差异部分：
+services:  api:    environment:      LOG_LEVEL: warn    deploy:      resources:        limits:          cpus: &quot;2&quot;          memory: 1G  db:    volumes:      - /srv/backup:/backup
+
+叠加规则：标量值覆盖，列表追加（不是替换），映射合并。
+注意列表是追加这一点——ports 在两个文件里都写时，最终是两个端口都有，而不是后者替换前者。这个行为经常造成意外。
+资源限制services:  api:    deploy:      resources:        limits:          cpus: &quot;1.5&quot;          memory: 512M        reservations:          memory: 256M
+
+
+
+
+字段
+含义
+
+
+
+limits.cpus
+CPU 上限（1.5 表示 1.5 核）
+
+
+limits.memory
+内存上限，超过则 OOM
+
+
+reservations.memory
+软限制，调度参考
+
+
+在非 Swarm 模式下，deploy.resources 也能生效（新版 Compose 支持）。旧写法 mem_limit、cpus 也可用，但推荐用 deploy 形式以保持兼容。
+内存限制是必要的。不加限制时，一个内存泄漏的容器能吃掉宿主全部内存，触发内核 OOM Killer 随机杀进程——可能是你的数据库。
+配置与密钥管理只读挂载配置proxy:  volumes:    - ./nginx/conf.d:/etc/nginx/conf.d:ro
+
+:ro 让容器无法修改配置，减少被篡改的可能。
+secretssecrets:  pgpass:    file: ./secrets/pgpass.txtservices:  db:    secrets:      - pgpass
+
+容器内可以通过 /run/secrets/pgpass 读取。相比 environment 的优势：
+
+不出现在 docker inspect 的环境变量里
+不出现在 docker compose config 的输出里
+挂载在 tmpfs，不落盘
+
+注意这是「文件方式」的 secrets，不是加密存储。文件本身仍在磁盘上，权限需要自己控制：
+chmod 600 secrets/pgpass.txtecho &quot;secrets/&quot; &gt;&gt; .gitignore
+
+生产实践建议
+
+
+实践
+原因
+
+
+
+固定镜像标签
+latest 无法复现
+
+
+端口绑 127.0.0.1
+避免直接暴露公网
+
+
+必设 restart: unless-stopped
+宿主重启后自动恢复
+
+
+必设内存限制
+防止单个容器拖垮宿主
+
+
+配置挂载带 :ro
+防篡改
+
+
+密钥用 secrets 或 .env + gitignore
+避免泄露
+
+
+用 healthcheck + service_healthy
+保证启动顺序可靠
+
+
+docker compose config 验证
+确认插值结果
+
+
+定期 pull 并重建
+获取基础镜像安全补丁
+
+
+一个常见误区：compose 不适合跨主机Compose 是单机编排工具。它不能跨多台机器调度容器。需要跨主机时用：
+
+
+
+工具
+适用
+
+
+
+Docker Swarm
+轻量，Compose 文件兼容度高
+
+
+Kubernetes
+功能完整，复杂度高
+
+
+Nomad
+轻量替代，可混合调度
+
+
+家庭服务器或单机部署，Compose 完全够用，不需要为了「更专业」上 Kubernetes。
+小结
+Compose 把多容器应用的参数声明化，可版本管理、可复现
+depends_on + healthcheck 才是可靠的启动顺序保障
+down 保留卷，down -v 删卷（数据丢失）
+项目名隔离资源，同机可跑多套环境
+多文件叠加时列表是追加而非替换
+内存限制必设，否则单个容器能拖垮整机
+.env 和 secrets/ 必须进 .gitignore
+Compose 是单机工具，不需要为它硬上 K8s
+
+下一篇讲日志、资源监控与镜像清理，是长期运维必备的部分。
+]]></content>
+      <categories>
+        <category>Docker 容器入门</category>
+      </categories>
+      <tags>
+        <tag>Docker</tag>
+        <tag>Docker Compose</tag>
+        <tag>编排</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Docker 日志、监控与镜像清理</title>
+    <url>//docker/ops/</url>
+    <content><![CDATA[日志：默认配置会吃满磁盘Docker 默认的日志驱动是 json-file，且不限制大小。一个高频输出的容器，能在几天内写出几十 GB 日志，把 /var/lib/docker 撑满。
+这是容器环境最常见的故障之一，而且症状隐蔽：docker ps 一切正常，容器看起来在跑，但宿主磁盘满了，所有服务开始报错。
+查看当前占用# 所有容器的日志文件大小sudo du -sh /var/lib/docker/containers/*/*-json.log | sort -rh | head# 或直接看每个容器的日志大小docker ps -q | xargs -r sudo du -h --max-depth=0 \  $(docker inspect --format=&#x27;&#123;&#123;.LogPath&#125;&#125;&#x27; &#123;&#125;)
+
+全局限制日志大小/etc/docker/daemon.json：
+&#123;  &quot;log-driver&quot;: &quot;json-file&quot;,  &quot;log-opts&quot;: &#123;    &quot;max-size&quot;: &quot;50m&quot;,    &quot;max-file&quot;: &quot;3&quot;  &#125;&#125;
+
+sudo systemctl daemon-reloadsudo systemctl restart docker
+
+含义：单个日志文件最大 50 MB，最多保留 3 个，单容器上限 150 MB。
+这个设置只对新创建的容器生效。已存在的容器需要重建才能应用。
+单容器设置docker run -d --name app \  --log-opt max-size=20m \  --log-opt max-file=5 \  myapp:1.0
+
+Compose：
+services:  api:    logging:      driver: json-file      options:        max-size: &quot;20m&quot;        max-file: &quot;5&quot;
+
+日志驱动的选择
+
+
+驱动
+写入位置
+适用
+
+
+
+json-file
+本地文件
+默认，docker logs 可用
+
+
+local
+本地二进制格式
+更省空间，推荐
+
+
+journald
+systemd journal
+统一进 journal
+
+
+syslog
+远程 syslog
+集中收集
+
+
+none
+不记录
+高频无意义日志
+
+
+local 驱动是 json-file 的改进版，同样的限制配置下占用更小，且默认已带轮转。新部署可以直接用：
+&#123;  &quot;log-driver&quot;: &quot;local&quot;,  &quot;log-opts&quot;: &#123;    &quot;max-size&quot;: &quot;50m&quot;,    &quot;max-file&quot;: &quot;3&quot;  &#125;&#125;
+
+代价是 local 格式的日志文件不能用普通文本工具直接读，只能通过 docker logs。
+none 驱动要谨慎。有些容器输出极其频繁（比如每秒几十行的健康检查日志），这些日志没实际价值但会塞满磁盘。这时 none 是合理的，但要确认出问题时你还有别的观测手段。
+查看日志的正确姿势# 跟踪docker compose logs -f api# 带时间戳docker logs -t api# 最近 100 行 + 跟踪docker logs --tail 100 -f api# 时间范围docker logs --since 2026-12-09T10:00:00 apidocker logs --since 30m api# 显示 stderr 和 stdout 区分docker logs api 2&gt;/dev/null   # 只看 stdout
+
+注意 docker logs 只能看 json-file &#x2F; local &#x2F; journald 驱动的日志。用 syslog 或 none 驱动时，docker logs 返回空。
+应用日志与容器日志一个实践问题：应用应该输出到 stdout，还是写文件？
+容器化的标准做法是输出到 stdout&#x2F;stderr，由 Docker 收集。这样 docker logs 统一可查，也不需要在容器内做轮转。
+如果应用只能写文件，有两种处理：
+# 方式一：日志目录挂到宿主，用宿主 logrotate 处理volumes:  - /var/log/myapp:/app/logs# 方式二：用 sidecar 容器收集
+
+方式一简单但需要宿主的 logrotate 配置。方式二是 ELK&#x2F;Loki 体系的做法，复杂度高，单机部署通常不值得。
+资源监控docker stats# 实时docker stats# 单次快照（适合脚本）docker stats --no-stream# 指定容器docker stats --no-stream api db
+
+输出字段：
+
+
+
+字段
+含义
+
+
+
+CPU %
+相对单核的百分比，200% 表示占满两核
+
+
+MEM USAGE / LIMIT
+实际用量与上限
+
+
+MEM %
+内存使用率
+
+
+NET I/O
+累计网络收发
+
+
+BLOCK I/O
+累计磁盘读写
+
+
+PIDS
+进程&#x2F;线程数
+
+
+CPU % 可能超过 100%，这是相对单核计算。4 核机器上跑满 4 核显示 400%。
+从宿主视角看# 容器进程在宿主上的资源占用docker top api# 详细状态（含 cgroup 统计）docker inspect api --format &#x27;&#123;&#123;json .State&#125;&#125;&#x27; | python3 -m json.tool
+
+cgroup 的原始数据更精确，在 /sys/fs/cgroup/ 下：
+cat /sys/fs/cgroup/system.slice/docker-&lt;容器ID&gt;.scope/memory.currentcat /sys/fs/cgroup/system.slice/docker-&lt;容器ID&gt;.scope/cpu.stat
+
+systemd 视角systemctl status dockerjournalctl -u docker -n 50
+
+docker 守护进程本身的问题（拉镜像失败、网络创建失败）在这里能看到，容器日志里没有。
+磁盘占用分析Docker 占用的磁盘分为四类：
+docker system dfdocker system df -v
+
+
+
+
+类型
+内容
+可清理性
+
+
+
+Images
+镜像层
+可
+
+
+Containers
+容器可写层
+可（已停止的）
+
+
+Local Volumes
+命名卷
+有数据风险
+
+
+Build Cache
+构建缓存
+可
+
+
+-v 会列出每一项的详细清单。
+常见空间占用大户# 1. 悬空镜像（无标签的中间层）docker image ls -f dangling=true# 2. 已停止的容器docker ps -a -f status=exited# 3. 构建缓存docker builder du# 4. 悬空卷docker volume ls -f dangling=true
+
+清理命令与风险
+
+
+命令
+清理内容
+风险
+
+
+
+docker container prune
+已停止的容器
+低
+
+
+docker image prune
+悬空镜像
+低
+
+
+docker image prune -a
+所有未被容器使用的镜像
+中
+
+
+docker builder prune
+构建缓存
+低
+
+
+docker volume prune
+未被引用的卷
+高（数据丢失）
+
+
+docker system prune
+容器+镜像+网络+缓存
+中
+
+
+docker system prune -a --volumes
+全部
+极高
+
+
+docker image prune -a 的风险在于：它会删除所有「当前没有容器在用」的镜像。如果你刚停掉一个服务准备升级，它的镜像会被删掉，下次启动得重新拉取。在带宽受限的环境里代价不小。
+docker volume prune 更要小心。前面强调过：删掉数据库容器后，它的卷处于无引用状态，这时 prune 会把数据一起删除。
+养成习惯：任何 prune 命令执行前，先带 -f 之外的过滤条件看一眼清单。
+docker volume ls -f dangling=truedocker image ls -f dangling=true
+
+看清了再加 -f 执行。
+安全清理的推荐流程# 1. 先看整体docker system df# 2. 清理明显无用的docker container prune -f# 3. 清理悬空镜像（不带 -a）docker image prune -f# 4. 清理构建缓存docker builder prune -f --filter until=168h# 5. 卷单独处理，必须先人工确认docker volume ls -f dangling=true
+
+第 4 步的 --filter until=168h 只清理 7 天前的缓存，保留近期构建的缓存，避免下次构建全部重来。
+容器异常排查容器反复重启docker ps -a# STATUS 显示 Restarting (1) 5 seconds ago
+
+# 看重启前的日志docker logs --tail 50 容器名# 看退出码docker inspect 容器名 --format &#x27;&#123;&#123;.State.ExitCode&#125;&#125;&#x27;docker inspect 容器名 --format &#x27;&#123;&#123;.State.OOMKilled&#125;&#125;&#x27;
+
+退出码含义：
+
+
+
+退出码
+含义
+
+
+
+0
+正常退出（主进程结束）
+
+
+1
+应用错误
+
+
+137
+被 SIGKILL（常见于 OOM）
+
+
+139
+段错误
+
+
+143
+被 SIGTERM（正常停止流程）
+
+
+137 且 OOMKilled: true，说明内存超限被杀。检查 deploy.resources.limits.memory 是否设得太小，或者应用有内存泄漏。
+容器起来就退出docker run -d ubuntudocker ps -a# Exited (0)
+
+原因前面提过：容器的主进程退出，容器就结束。ubuntu 默认的 CMD 是 bash，没有终端输入就直接退出。
+需要它保持运行：
+docker run -d ubuntu sleep infinity
+
+或者用 -it 交互模式。
+健康检查失败docker inspect 容器名 --format &#x27;&#123;&#123;json .State.Health&#125;&#125;&#x27; | python3 -m json.tool
+
+输出含每次检查的时间、退出码、输出。Log 数组里能看到失败的具体原因。
+一个最小可用的监控方案家庭或小规模部署不需要 Prometheus 全家桶。几个 shell 命令配合 timer 就够：
+#!/usr/bin/env bashset -euo pipefailTHRESHOLD=85ALERT=&quot;&quot;# 磁盘DISK=$(df -h / | awk &#x27;NR==2 &#123;gsub(/%/,&quot;&quot;); print $5&#125;&#x27;)[ &quot;$DISK&quot; -gt &quot;$THRESHOLD&quot; ] &amp;&amp; ALERT+=&quot;磁盘使用 $&#123;DISK&#125;%\n&quot;# 内存MEM=$(free | awk &#x27;/Mem:/ &#123;printf &quot;%.0f&quot;, $3/$2*100&#125;&#x27;)[ &quot;$MEM&quot; -gt &quot;$THRESHOLD&quot; ] &amp;&amp; ALERT+=&quot;内存使用 $&#123;MEM&#125;%\n&quot;# 容器状态UNHEALTHY=$(docker ps --filter health=unhealthy --format &#x27;&#123;&#123;.Names&#125;&#125;&#x27;)[ -n &quot;$UNHEALTHY&quot; ] &amp;&amp; ALERT+=&quot;不健康容器: $UNHEALTHY\n&quot;EXITED=$(docker ps -a --filter status=exited --format &#x27;&#123;&#123;.Names&#125;&#125;&#x27;)[ -n &quot;$EXITED&quot; ] &amp;&amp; ALERT+=&quot;已退出容器: $EXITED\n&quot;# Docker 目录占用DOCKER_GB=$(sudo du -sg /var/lib/docker | awk &#x27;&#123;print $1&#125;&#x27;)[ &quot;$DOCKER_GB&quot; -gt 50 ] &amp;&amp; ALERT+=&quot;Docker 目录 $&#123;DOCKER_GB&#125;GB\n&quot;if [ -n &quot;$ALERT&quot; ]; then  echo -e &quot;$ALERT&quot;  exit 1fiecho &quot;OK&quot;
+
+配合 systemd timer 每小时跑一次，有输出就说明有问题。简单但覆盖了最常见的事故类型。
+小结
+Docker 默认日志不限制大小，会吃满磁盘 → 必须配 max-size 和 max-file
+local 驱动比 json-file 更省空间
+应用日志输出到 stdout，由 Docker 统一收集
+docker stats 的 CPU % 是相对单核，可超过 100%
+docker image prune -a 和 volume prune 有实际风险，执行前先看清单
+退出码 137 + OOMKilled: true 是内存超限
+小规模部署用 shell + timer 就够，不需要上重型监控栈
+
+下一个系列进入部署实践，把这些基础串成完整的生产环境。
+]]></content>
+      <categories>
+        <category>Docker 容器入门</category>
+      </categories>
+      <tags>
+        <tag>Docker</tag>
+        <tag>监控</tag>
+        <tag>运维</tag>
+        <tag>日志</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>git基础配置命令</title>
     <url>/2018/08/20/gitjichupeizhi/</url>
     <content><![CDATA[关于版本控制什么是“版本控制”？我为什么要关心它呢？ 版本控制是一种记录一个或若干文件内容变化，以便将来查阅特定版本修订情况的系统。 在本书所展示的例子中，我们对保存着软件源代码的文件作版本控制，但实际上，你可以对任何类型的文件进行版本控制。 Git 就是一种版本控制工具。Git 自诞生于 2005 年以来，Git 日臻成熟完善，在高度易用的同时，仍然保留着初期设定的目标。 它的速度飞快，极其适合管理大项目，有着令人难以置信的非线性分支管理系统（参见 Git 分支）。 

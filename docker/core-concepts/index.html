@@ -1,0 +1,554 @@
+<!DOCTYPE html><html lang="zh-Hans" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Docker 核心概念：镜像、容器与分层存储 | stone</title><meta name="author" content="stonegit"><meta name="copyright" content="stonegit"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="容器到底解决了什么问题在容器之前，部署一个应用要处理这些事：装对版本的解释器、配好系统依赖、确保环境变量一致、处理不同机器上的库版本差异。经典现象是「我本地能跑」——代码相同，环境不同。 虚拟机解决了环境一致性，但代价是完整的操作系统开销。每个虚拟机要跑一套内核、init 系统、系统服务，动辄几百 MB 内存和几 GB 磁盘。 容器是另一条路：它共享宿主内核，只隔离运行环境。    对比项 虚拟机">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Docker 核心概念：镜像、容器与分层存储">
+<meta property="og:url" content="https://www.stonegit.dpdns.org/docker/core-concepts/index.html">
+<meta property="og:site_name" content="stone">
+<meta property="og:description" content="容器到底解决了什么问题在容器之前，部署一个应用要处理这些事：装对版本的解释器、配好系统依赖、确保环境变量一致、处理不同机器上的库版本差异。经典现象是「我本地能跑」——代码相同，环境不同。 虚拟机解决了环境一致性，但代价是完整的操作系统开销。每个虚拟机要跑一套内核、init 系统、系统服务，动辄几百 MB 内存和几 GB 磁盘。 容器是另一条路：它共享宿主内核，只隔离运行环境。    对比项 虚拟机">
+<meta property="og:locale">
+<meta property="og:image" content="https://www.stonegit.dpdns.org/img/avatar.png">
+<meta property="article:published_time" content="2026-12-09T09:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-09T07:31:52.621Z">
+<meta property="article:author" content="stonegit">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="容器">
+<meta property="article:tag" content="镜像">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www.stonegit.dpdns.org/img/avatar.png"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Docker 核心概念：镜像、容器与分层存储",
+  "url": "https://www.stonegit.dpdns.org/docker/core-concepts/",
+  "image": "https://www.stonegit.dpdns.org/img/avatar.png",
+  "datePublished": "2026-12-09T09:00:00.000Z",
+  "dateModified": "2026-12-09T07:31:52.621Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "stonegit",
+      "url": "https://www.stonegit.dpdns.org"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://www.stonegit.dpdns.org/docker/core-concepts/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":10},"languages":{"hits_empty":"No results found for: ${query}","hits_stats":"${hits} articles found"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: 'Copy Successful',
+    error: 'Copy Failed',
+    noSupport: 'Browser Not Supported'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: 'Just now',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: 'Load More',
+    errorText: 'Failed to load gallery'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Docker 核心概念：镜像、容器与分层存储',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="stone" type="application/atom+xml">
+</head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">62</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">72</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">26</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">stone</span></a><a class="nav-page-title" href="/"><span class="site-name">Docker 核心概念：镜像、容器与分层存储</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  Back to Home</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> Search</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">Docker 核心概念：镜像、容器与分层存储</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2026-12-09T09:00:00.000Z" title="Created 2026-12-09 17:00:00">2026-12-09</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2026-12-09T07:31:52.621Z" title="Updated 2026-12-09 15:31:52">2026-12-09</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Docker-%E5%AE%B9%E5%99%A8%E5%85%A5%E9%97%A8/">Docker 容器入门</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">Post Views:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><h2 id="容器到底解决了什么问题"><a href="#容器到底解决了什么问题" class="headerlink" title="容器到底解决了什么问题"></a>容器到底解决了什么问题</h2><p>在容器之前，部署一个应用要处理这些事：装对版本的解释器、配好系统依赖、确保环境变量一致、处理不同机器上的库版本差异。经典现象是「我本地能跑」——代码相同，环境不同。</p>
+<p>虚拟机解决了环境一致性，但代价是完整的操作系统开销。每个虚拟机要跑一套内核、init 系统、系统服务，动辄几百 MB 内存和几 GB 磁盘。</p>
+<p>容器是另一条路：<strong>它共享宿主内核，只隔离运行环境</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>虚拟机</th>
+<th>容器</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>隔离层</td>
+<td>硬件虚拟化</td>
+<td>内核 namespace + cgroup</td>
+</tr>
+<tr>
+<td>启动时间</td>
+<td>数十秒</td>
+<td>毫秒到秒级</td>
+</tr>
+<tr>
+<td>内存开销</td>
+<td>每实例数百 MB</td>
+<td>接近进程本身</td>
+</tr>
+<tr>
+<td>磁盘占用</td>
+<td>数 GB（含系统）</td>
+<td>MB 级（仅应用层）</td>
+</tr>
+<tr>
+<td>隔离强度</td>
+<td>强</td>
+<td>弱（共享内核）</td>
+</tr>
+<tr>
+<td>可运行异构系统</td>
+<td>可以</td>
+<td>不能</td>
+</tr>
+</tbody></table>
+<p>这个表的最后一行是容器的根本限制：容器用的是宿主内核，所以 Linux 上跑不了 Windows 容器，ARM 机器上跑不了 amd64 镜像（除非用模拟）。</p>
+<h2 id="三个核心概念"><a href="#三个核心概念" class="headerlink" title="三个核心概念"></a>三个核心概念</h2><h3 id="镜像"><a href="#镜像" class="headerlink" title="镜像"></a>镜像</h3><p>镜像是<strong>只读的模板</strong>，包含文件系统快照和启动配置。可以理解成一个打包好的文件系统压缩包，加上「启动时执行什么」的指令。</p>
+<p>镜像有几个特征：</p>
+<ul>
+<li>只读，一旦构建完成不可修改</li>
+<li>由多层叠加而成</li>
+<li>可被多个容器共享</li>
+<li>用内容寻址（<code>sha256:</code> 摘要）标识</li>
+</ul>
+<h3 id="容器"><a href="#容器" class="headerlink" title="容器"></a>容器</h3><p>容器是<strong>镜像的运行实例</strong>，在只读镜像层之上加一层可写层。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">容器</span><br><span class="line">├── 可写层（容器独有的修改）</span><br><span class="line">└── 镜像层（只读，与其他容器共享）</span><br></pre></td></tr></table></figure>
+
+<p>这个结构解释了一个常见现象：容器里写入的文件，容器删除后就没了。因为可写层跟着容器生命周期,<code>docker rm</code> 时一起销毁。需要持久化的数据必须放到卷里，这是后面一篇的主题。</p>
+<h3 id="仓库"><a href="#仓库" class="headerlink" title="仓库"></a>仓库</h3><p>仓库（Registry）是镜像的存储与分发服务。<code>docker pull</code> 从仓库拉，<code>docker push</code> 推上去。</p>
+<table>
+<thead>
+<tr>
+<th>仓库</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Docker Hub</td>
+<td>默认公共仓库，免费镜像多但需注意可信度</td>
+</tr>
+<tr>
+<td>GitHub Container Registry</td>
+<td><code>ghcr.io</code></td>
+</tr>
+<tr>
+<td>私有仓库</td>
+<td>Harbor、registry:2 等自建</td>
+</tr>
+</tbody></table>
+<p>Docker Hub 上的镜像不是都可信。任何人都能上传任意名称的镜像，<code>ubuntu</code> 这类官方镜像有认证标记，但相似名称（比如 <code>ubunut</code>）可能是恶意镜像。只从明确可信的来源拉取。</p>
+<h2 id="分层存储的实际意义"><a href="#分层存储的实际意义" class="headerlink" title="分层存储的实际意义"></a>分层存储的实际意义</h2><p>镜像分层不只是内部实现细节，它直接影响使用体验。</p>
+<p>假设一个典型 Node 应用的 Dockerfile：</p>
+<figure class="highlight dockerfile"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">FROM</span> node:<span class="number">22</span>-alpine</span><br><span class="line"><span class="keyword">WORKDIR</span><span class="language-bash"> /app</span></span><br><span class="line"><span class="keyword">COPY</span><span class="language-bash"> package.json .</span></span><br><span class="line"><span class="keyword">RUN</span><span class="language-bash"> npm install</span></span><br><span class="line"><span class="keyword">COPY</span><span class="language-bash"> . .</span></span><br><span class="line"><span class="keyword">CMD</span><span class="language-bash"> [<span class="string">&quot;node&quot;</span>, <span class="string">&quot;server.js&quot;</span>]</span></span><br></pre></td></tr></table></figure>
+
+<p>每一行指令产生一层：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>内容</th>
+<th>大小</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>node:22-alpine 基础系统</td>
+<td>约 130 MB</td>
+</tr>
+<tr>
+<td>2</td>
+<td>WORKDIR</td>
+<td>0（元数据）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>package.json</td>
+<td>几 KB</td>
+</tr>
+<tr>
+<td>4</td>
+<td>node_modules</td>
+<td>数十 MB</td>
+</tr>
+<tr>
+<td>5</td>
+<td>源代码</td>
+<td>数十 KB</td>
+</tr>
+</tbody></table>
+<p>关键在于：<strong>层是缓存的</strong>。如果只改了源代码（第 5 层），前四层直接复用缓存，构建只需几秒。如果先 <code>COPY . .</code> 再 <code>npm install</code>，任何代码改动都会让 <code>npm install</code> 重跑——这就是 Dockerfile 里那条经典规则的由来：<strong>变化频率低的放前面</strong>。</p>
+<h3 id="层共享"><a href="#层共享" class="headerlink" title="层共享"></a>层共享</h3><p>多个镜像如果基于同一个基础镜像，这一层在磁盘上只存一份。拉取时也只下载缺的层：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">docker pull nginx:alpine</span><br><span class="line">docker pull nginx:1.27-alpine</span><br></pre></td></tr></table></figure>
+
+<p>第二个镜像通常只下载几十 KB，因为大部分层已存在。</p>
+<h3 id="查看层"><a href="#查看层" class="headerlink" title="查看层"></a>查看层</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker <span class="built_in">history</span> nginx:alpine</span><br></pre></td></tr></table></figure>
+
+<p>输出显示每一层的大小和创建指令。<code>0B</code> 的层通常是元数据指令（<code>ENV</code>、<code>CMD</code>、<code>EXPOSE</code>）。</p>
+<h2 id="安装-Docker"><a href="#安装-Docker" class="headerlink" title="安装 Docker"></a>安装 Docker</h2><p>Debian 13 的仓库里有 <code>docker.io</code>，但版本较旧。官方推荐用 Docker 自己的仓库：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 移除可能的旧版本</span></span><br><span class="line"><span class="built_in">sudo</span> apt remove docker docker-engine docker.io containerd runc 2&gt;/dev/null</span><br><span class="line"></span><br><span class="line"><span class="comment"># 安装依赖</span></span><br><span class="line"><span class="built_in">sudo</span> apt update</span><br><span class="line"><span class="built_in">sudo</span> apt install -y ca-certificates curl gnupg</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加 GPG 密钥</span></span><br><span class="line"><span class="built_in">sudo</span> install -m 0755 -d /etc/apt/keyrings</span><br><span class="line">curl -fsSL https://download.docker.com/linux/debian/gpg | \</span><br><span class="line">  <span class="built_in">sudo</span> gpg --dearmor -o /etc/apt/keyrings/docker.gpg</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> a+r /etc/apt/keyrings/docker.gpg</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加仓库</span></span><br><span class="line"><span class="built_in">echo</span> <span class="string">&quot;deb [arch=<span class="subst">$(dpkg --print-architecture)</span> signed-by=/etc/apt/keyrings/docker.gpg] \</span></span><br><span class="line"><span class="string">https://download.docker.com/linux/debian trixie stable&quot;</span> | \</span><br><span class="line">  <span class="built_in">sudo</span> <span class="built_in">tee</span> /etc/apt/sources.list.d/docker.list &gt; /dev/null</span><br><span class="line"></span><br><span class="line"><span class="comment"># 安装</span></span><br><span class="line"><span class="built_in">sudo</span> apt update</span><br><span class="line"><span class="built_in">sudo</span> apt install -y docker-ce docker-ce-cli containerd.io \</span><br><span class="line">  docker-buildx-plugin docker-compose-plugin</span><br></pre></td></tr></table></figure>
+
+<p><code>trixie</code> 是 Debian 13 的代号。如果安装时报「没有 Release 文件」，检查代号是否写对，或者该架构是否有对应仓库。</p>
+<p>验证：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker run --<span class="built_in">rm</span> hello-world</span><br><span class="line">docker version</span><br><span class="line">docker compose version</span><br></pre></td></tr></table></figure>
+
+<h3 id="关于国内网络"><a href="#关于国内网络" class="headerlink" title="关于国内网络"></a>关于国内网络</h3><p>从 Docker Hub 拉镜像在国内可能超时。可以配置镜像加速：</p>
+<p><code>/etc/docker/daemon.json</code>：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;registry-mirrors&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;https://mirror.example.com&quot;</span><span class="punctuation">]</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> systemctl daemon-reload</span><br><span class="line"><span class="built_in">sudo</span> systemctl restart docker</span><br><span class="line">docker info | grep -A3 <span class="string">&quot;Registry Mirrors&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>镜像加速地址需从可信来源获取。使用第三方加速意味着该服务能看到你的全部拉取记录，也能返回篡改过的镜像内容——只使用你信任的加速服务。</p>
+<h3 id="非-root-使用"><a href="#非-root-使用" class="headerlink" title="非 root 使用"></a>非 root 使用</h3><p>默认只有 root 能用 docker。加入 <code>docker</code> 组可以让普通用户使用，但前面提过：<strong>这等价于授予 root 权限</strong>。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> usermod -aG docker <span class="variable">$USER</span></span><br><span class="line"><span class="comment"># 需要重新登录生效</span></span><br></pre></td></tr></table></figure>
+
+<p>个人开发机这样处理可以接受。多用户服务器上更稳妥的是 rootless 模式：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> apt install -y uidmap dbus-user-session</span><br><span class="line">dockerd-rootless-setuptool.sh install</span><br></pre></td></tr></table></figure>
+
+<p>rootless 模式下，docker 守护进程以普通用户身份运行，即使容器逃逸也只拿到该用户权限。</p>
+<h2 id="最常用的命令"><a href="#最常用的命令" class="headerlink" title="最常用的命令"></a>最常用的命令</h2><h3 id="镜像操作"><a href="#镜像操作" class="headerlink" title="镜像操作"></a>镜像操作</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 拉取</span></span><br><span class="line">docker pull nginx:1.27-alpine</span><br><span class="line"></span><br><span class="line"><span class="comment"># 列出本地镜像</span></span><br><span class="line">docker images</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看详情</span></span><br><span class="line">docker inspect nginx:1.27-alpine</span><br><span class="line"></span><br><span class="line"><span class="comment"># 删除</span></span><br><span class="line">docker rmi nginx:1.27-alpine</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索（Docker Hub）</span></span><br><span class="line">docker search nginx</span><br></pre></td></tr></table></figure>
+
+<p><code>docker images</code> 的 <code>SIZE</code> 列常被误解：它显示的是「未压缩大小」，实际磁盘占用可能更小，因为共享层只存一份。</p>
+<h3 id="容器操作"><a href="#容器操作" class="headerlink" title="容器操作"></a>容器操作</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 运行</span></span><br><span class="line">docker run -d --name web -p 8080:80 nginx:1.27-alpine</span><br><span class="line"></span><br><span class="line"><span class="comment"># 前台交互</span></span><br><span class="line">docker run -it --<span class="built_in">rm</span> debian:trixie bash</span><br><span class="line"></span><br><span class="line"><span class="comment"># 列出运行中</span></span><br><span class="line">docker ps</span><br><span class="line"></span><br><span class="line"><span class="comment"># 列出所有（含已停止）</span></span><br><span class="line">docker ps -a</span><br><span class="line"></span><br><span class="line"><span class="comment"># 停止、启动、重启</span></span><br><span class="line">docker stop web</span><br><span class="line">docker start web</span><br><span class="line">docker restart web</span><br><span class="line"></span><br><span class="line"><span class="comment"># 删除</span></span><br><span class="line">docker <span class="built_in">rm</span> web</span><br><span class="line">docker <span class="built_in">rm</span> -f web</span><br><span class="line"></span><br><span class="line"><span class="comment"># 进入运行中的容器</span></span><br><span class="line">docker <span class="built_in">exec</span> -it web sh</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看日志</span></span><br><span class="line">docker logs -f web</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看资源占用</span></span><br><span class="line">docker stats</span><br></pre></td></tr></table></figure>
+
+<p><code>docker run</code> 的参数很多，几个高频的：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>-d</code></td>
+<td>后台运行</td>
+</tr>
+<tr>
+<td><code>-it</code></td>
+<td>交互 + 分配终端</td>
+</tr>
+<tr>
+<td><code>--rm</code></td>
+<td>退出后自动删除</td>
+</tr>
+<tr>
+<td><code>--name</code></td>
+<td>指定容器名</td>
+</tr>
+<tr>
+<td><code>-p 8080:80</code></td>
+<td>端口映射（宿主:容器）</td>
+</tr>
+<tr>
+<td><code>-v</code></td>
+<td>挂载卷</td>
+</tr>
+<tr>
+<td><code>-e</code></td>
+<td>环境变量</td>
+</tr>
+<tr>
+<td><code>--restart</code></td>
+<td>重启策略</td>
+</tr>
+<tr>
+<td><code>--network</code></td>
+<td>指定网络</td>
+</tr>
+</tbody></table>
+<h3 id="rm-与-it-的组合"><a href="#rm-与-it-的组合" class="headerlink" title="--rm 与 -it 的组合"></a><code>--rm</code> 与 <code>-it</code> 的组合</h3><p>调试时最常用的模式：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run -it --<span class="built_in">rm</span> debian:trixie bash</span><br></pre></td></tr></table></figure>
+
+<p>进去用完退出，容器自动删除。不写 <code>--rm</code> 的话，每次调试都留下一个已停止的容器，时间长了 <code>docker ps -a</code> 会堆积上百个无用条目。</p>
+<h3 id="重启策略"><a href="#重启策略" class="headerlink" title="重启策略"></a>重启策略</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run -d --restart unless-stopped nginx</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>no</code></td>
+<td>不自动重启（默认）</td>
+</tr>
+<tr>
+<td><code>on-failure</code></td>
+<td>非零退出时重启</td>
+</tr>
+<tr>
+<td><code>always</code></td>
+<td>总是重启</td>
+</tr>
+<tr>
+<td><code>unless-stopped</code></td>
+<td>除手动停止外都重启</td>
+</tr>
+</tbody></table>
+<p><code>unless-stopped</code> 是长期运行服务的合理选择。它和 <code>always</code> 的区别在于：手动 <code>docker stop</code> 后，重启宿主不会把它再拉起来。<code>always</code> 会，有时这不符合预期。</p>
+<h2 id="run-背后的完整流程"><a href="#run-背后的完整流程" class="headerlink" title="run 背后的完整流程"></a>run 背后的完整流程</h2><p><code>docker run nginx</code> 这一条命令，内部经历这些步骤：</p>
+<ol>
+<li>检查本地是否有 <code>nginx:latest</code> 镜像</li>
+<li>没有则从仓库拉取</li>
+<li>在只读镜像层上加一个可写层</li>
+<li>创建网络接口并分配 IP</li>
+<li>创建 namespace（PID、网络、挂载、UTS、IPC）</li>
+<li>设置 cgroup 资源限制</li>
+<li>执行镜像的 <code>ENTRYPOINT</code> + <code>CMD</code></li>
+</ol>
+<p>理解这个流程，遇到「容器起不来」时能更快定位是哪一步出了问题：</p>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>可能的失败步骤</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>pull access denied</code></td>
+<td>拉取失败，镜像名或权限问题</td>
+</tr>
+<tr>
+<td><code>port is already allocated</code></td>
+<td>网络步骤，端口冲突</td>
+</tr>
+<tr>
+<td><code>no such file or directory</code></td>
+<td>执行步骤，CMD 路径错</td>
+</tr>
+<tr>
+<td>容器立刻退出（<code>Exited (0)</code>）</td>
+<td>主进程执行完就结束了</td>
+</tr>
+</tbody></table>
+<p>最后一条最常见。容器的主进程退出，容器就结束——它不是一个「开机后一直运行的操作系统」，而是「包裹一个进程」。所以 <code>docker run -d ubuntu</code> 会立刻退出，因为 <code>ubuntu</code> 默认的 CMD 是 <code>bash</code>，没有终端输入就退出了。</p>
+<h2 id="容器与进程的关系"><a href="#容器与进程的关系" class="headerlink" title="容器与进程的关系"></a>容器与进程的关系</h2><p>这是理解 Docker 最重要的一个认知转变：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 容器里的进程，在宿主上也是一个普通进程</span></span><br><span class="line">docker run -d --name web nginx</span><br><span class="line">ps aux | grep nginx</span><br></pre></td></tr></table></figure>
+
+<p>在宿主上能看到 nginx 的 worker 进程，PID 是普通的系统 PID。容器只是在它外面套了 namespace 隔离，让它「看不到」其他进程。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 从宿主视角看容器进程</span></span><br><span class="line">docker top web</span><br></pre></td></tr></table></figure>
+
+<p>因此：</p>
+<ul>
+<li>容器不能修改宿主内核参数（共享内核）</li>
+<li>容器的 <code>ps</code> 只显示自己 namespace 内的进程</li>
+<li>容器的 PID 1 是应用进程，不是 init（这带来僵尸进程回收问题，后面讲）</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><ul>
+<li>镜像只读、分层、可共享；容器 &#x3D; 镜像 + 可写层</li>
+<li>分层缓存决定了 Dockerfile 的指令顺序，变化少的放前面</li>
+<li><code>docker</code> 组等价于 root，多用户环境用 rootless</li>
+<li><code>--restart unless-stopped</code> 是长期服务的选择</li>
+<li>容器包裹的是一个进程，主进程退出容器就结束</li>
+<li>容器共享宿主内核，隔离强度弱于虚拟机</li>
+</ul>
+<p>下一篇讲 Dockerfile，如何构建自己的镜像。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>Author: </span><span class="post-copyright-info"><a href="https://www.stonegit.dpdns.org">stonegit</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>Link: </span><span class="post-copyright-info"><a href="https://www.stonegit.dpdns.org/docker/core-concepts/">https://www.stonegit.dpdns.org/docker/core-concepts/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>Copyright Notice: </span><span class="post-copyright-info">All articles on this blog are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless otherwise stated.</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Docker/">Docker</a><a class="post-meta__tags" href="/tags/%E5%AE%B9%E5%99%A8/">容器</a><a class="post-meta__tags" href="/tags/%E9%95%9C%E5%83%8F/">镜像</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.png" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/docker/dockerfile/" title="Dockerfile 编写：从基础指令到多阶段构建"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">Previous</div><div class="info-item-2">Dockerfile 编写：从基础指令到多阶段构建</div></div><div class="info-2"><div class="info-item-1">Dockerfile 是什么Dockerfile 是一个文本文件，每行一条指令，描述如何从基础镜像构建出一个新镜像。 1docker build -t myapp:1.0 .  末尾的 . 是构建上下文（build context）——Docker 会把该目录下的文件发送给构建引擎。这个细节很重要，它解释了两件事：  为什么没有 .dockerignore 时构建很慢（把 node_modu...</div></div></div></a><a class="pagination-related" href="/debian13/hardening/" title="Debian 13 服务器安全加固基线"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">Next</div><div class="info-item-2">Debian 13 服务器安全加固基线</div></div><div class="info-2"><div class="info-item-1">加固的思路服务器加固不是装一堆工具，而是逐项收敛「谁能进来、进来能做什么、做了留下什么痕迹」。 按这个框架拆成四层：    层次 目标 主要手段    入口 减少可进入的路径 SSH 加固、关闭无用服务   权限 限制已进入者的能力 最小权限、sudo 白名单   隔离 限制单点失陷的影响 服务专用用户、systemd 沙箱   可观测 及时发现异常 日志、审计、完整性检查   下面按这四层...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>Related Articles</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/docker/network/" title="Docker 网络模型：桥接、自定义网络与端口映射"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker 网络模型：桥接、自定义网络与端口映射</div></div><div class="info-2"><div class="info-item-1">Docker 的四类网络1docker network ls  默认创建三个：    网络 驱动 用途    bridge bridge 默认网络，容器默认接入   host host 直接使用宿主网络栈   none null 无网络   加上可自建的 macvlan、overlay，共五类常用驱动。    驱动 隔离方式 跨主机 适用    bridge NAT + 虚拟网桥 否 单机容...</div></div></div></a><a class="pagination-related" href="/home-lab/jellyfin-server/" title="Jellyfin 家庭影音服务器搭建"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Jellyfin 家庭影音服务器搭建</div></div><div class="info-2"><div class="info-item-1">服务定位Jellyfin 将个人合法拥有的媒体组织成可搜索的影音库。服务端负责索引、元数据和必要的转码，客户端负责播放。 Docker 部署以下为通用 Compose 示例，非原始部署文件。准备 /srv/containers/jellyfin 和媒体目录，确认容器运行用户具有读取权限。 12345678910services:  jellyfin:    image: jellyfin/j...</div></div></div></a><a class="pagination-related" href="/docker/dockerfile/" title="Dockerfile 编写：从基础指令到多阶段构建"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Dockerfile 编写：从基础指令到多阶段构建</div></div><div class="info-2"><div class="info-item-1">Dockerfile 是什么Dockerfile 是一个文本文件，每行一条指令，描述如何从基础镜像构建出一个新镜像。 1docker build -t myapp:1.0 .  末尾的 . 是构建上下文（build context）——Docker 会把该目录下的文件发送给构建引擎。这个细节很重要，它解释了两件事：  为什么没有 .dockerignore 时构建很慢（把 node_modu...</div></div></div></a><a class="pagination-related" href="/home-lab/docker-backup/" title="Docker 容器备份与灾难恢复"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker 容器备份与灾难恢复</div></div><div class="info-2"><div class="info-item-1">备份对象镜像、容器配置和持久化数据是三个不同的对象。docker commit 不包含挂载卷；docker save 也不包含应用数据库。    对象 方法    Compose 与配置 文件备份   镜像 docker save   挂载目录 一致性文件备份   数据库 原生逻辑备份或一致性快照   网络与启动服务 保存定义与恢复步骤   文件型应用示例假设 /srv/containers...</div></div></div></a><a class="pagination-related" href="/home-lab/openwrt-container/" title="Docker 容器化部署 OpenWrt"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker 容器化部署 OpenWrt</div></div><div class="info-2"><div class="info-item-1">容器与固件的区别OpenWrt 用户空间可以运行在 Linux 容器中，但容器共享宿主机内核，不能直接使用任意 OpenWrt 内核模块。适合学习 LuCI、DNS、防火墙和网络配置；并非完整的物理路由器替代品。 实验网络先确认网卡名称、地址保留及现有 Docker 网络。以下命令仅用于独立实验环境，不能删除或重建正在使用的网络。 123ip -br linkdocker network l...</div></div></div></a><a class="pagination-related" href="/docker/compose/" title="Docker Compose：多容器编排基础"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">Docker Compose：多容器编排基础</div></div><div class="info-2"><div class="info-item-1">为什么需要 Compose一个典型应用至少三个容器：反向代理、应用、数据库。用 docker run 逐个启动，需要记住每个容器的全套参数、启动顺序、网络、卷： 12345678910docker network create app-netdocker volume create pgdatadocker run -d --name db --network app-net \  -v p...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">stonegit</div><div class="author-info-description">stonegit 的技术笔记 —— 记录 AI、Linux、Git 与读书</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">62</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">72</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">26</div></a></div><a id="card-info-btn" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/free886bit" target="_blank" title="GitHub"><i class="fab fa-github" style="color: #24292e;"></i></a><a class="social-icon" href="mailto:stonegit@163.com" target="_blank" title="Email"><i class="fas fa-envelope" style="color: #4a7dbe;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%B9%E5%99%A8%E5%88%B0%E5%BA%95%E8%A7%A3%E5%86%B3%E4%BA%86%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98"><span class="toc-number">1.</span> <span class="toc-text">容器到底解决了什么问题</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%B8%AA%E6%A0%B8%E5%BF%83%E6%A6%82%E5%BF%B5"><span class="toc-number">2.</span> <span class="toc-text">三个核心概念</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%95%9C%E5%83%8F"><span class="toc-number">2.1.</span> <span class="toc-text">镜像</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%B9%E5%99%A8"><span class="toc-number">2.2.</span> <span class="toc-text">容器</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%93%E5%BA%93"><span class="toc-number">2.3.</span> <span class="toc-text">仓库</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%86%E5%B1%82%E5%AD%98%E5%82%A8%E7%9A%84%E5%AE%9E%E9%99%85%E6%84%8F%E4%B9%89"><span class="toc-number">3.</span> <span class="toc-text">分层存储的实际意义</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B1%82%E5%85%B1%E4%BA%AB"><span class="toc-number">3.1.</span> <span class="toc-text">层共享</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E5%B1%82"><span class="toc-number">3.2.</span> <span class="toc-text">查看层</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E8%A3%85-Docker"><span class="toc-number">4.</span> <span class="toc-text">安装 Docker</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E4%BA%8E%E5%9B%BD%E5%86%85%E7%BD%91%E7%BB%9C"><span class="toc-number">4.1.</span> <span class="toc-text">关于国内网络</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%9D%9E-root-%E4%BD%BF%E7%94%A8"><span class="toc-number">4.2.</span> <span class="toc-text">非 root 使用</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E5%B8%B8%E7%94%A8%E7%9A%84%E5%91%BD%E4%BB%A4"><span class="toc-number">5.</span> <span class="toc-text">最常用的命令</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%95%9C%E5%83%8F%E6%93%8D%E4%BD%9C"><span class="toc-number">5.1.</span> <span class="toc-text">镜像操作</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%B9%E5%99%A8%E6%93%8D%E4%BD%9C"><span class="toc-number">5.2.</span> <span class="toc-text">容器操作</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#rm-%E4%B8%8E-it-%E7%9A%84%E7%BB%84%E5%90%88"><span class="toc-number">5.3.</span> <span class="toc-text">--rm 与 -it 的组合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%87%8D%E5%90%AF%E7%AD%96%E7%95%A5"><span class="toc-number">5.4.</span> <span class="toc-text">重启策略</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#run-%E8%83%8C%E5%90%8E%E7%9A%84%E5%AE%8C%E6%95%B4%E6%B5%81%E7%A8%8B"><span class="toc-number">6.</span> <span class="toc-text">run 背后的完整流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%B9%E5%99%A8%E4%B8%8E%E8%BF%9B%E7%A8%8B%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">7.</span> <span class="toc-text">容器与进程的关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">8.</span> <span class="toc-text">小结</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/ops/" title="Docker 日志、监控与镜像清理">Docker 日志、监控与镜像清理</a><time datetime="2026-12-09T09:25:00.000Z" title="Created 2026-12-09 17:25:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/compose/" title="Docker Compose：多容器编排基础">Docker Compose：多容器编排基础</a><time datetime="2026-12-09T09:20:00.000Z" title="Created 2026-12-09 17:20:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/network/" title="Docker 网络模型：桥接、自定义网络与端口映射">Docker 网络模型：桥接、自定义网络与端口映射</a><time datetime="2026-12-09T09:15:00.000Z" title="Created 2026-12-09 17:15:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/volumes/" title="Docker 数据持久化：卷、绑定挂载与 tmpfs">Docker 数据持久化：卷、绑定挂载与 tmpfs</a><time datetime="2026-12-09T09:10:00.000Z" title="Created 2026-12-09 17:10:00">2026-12-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/docker/dockerfile/" title="Dockerfile 编写：从基础指令到多阶段构建">Dockerfile 编写：从基础指令到多阶段构建</a><time datetime="2026-12-09T09:05:00.000Z" title="Created 2026-12-09 17:05:00">2026-12-09</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By stonegit</span><span class="framework-info"><span>Framework </span><a href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>Theme </span><a href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Reading Mode"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="Toggle Between Light and Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table of Contents"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.3"></script><script src="/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><!--busuanzi 兜底：官方接口偶发 502 且其脚本无重试机制，
+失败后 spinner 永久转圈。此处检测数值是否填充，未填充则重新请求。--><script>(function () {
+  var IDS = ['site_uv', 'site_pv', 'page_pv']
+  var MAX_TRY = 3
+  var TIMEOUT = 8000
+
+  function needsFix() {
+    for (var i = 0; i < IDS.length; i++) {
+      var el = document.getElementById('busuanzi_value_' + IDS[i])
+      if (el && !el.querySelector('.fa-spinner')) return false
+    }
+    return document.getElementById('busuanzi_value_site_uv') !== null ||
+           document.getElementById('busuanzi_value_site_pv') !== null
+  }
+
+  function fallback(tryCount) {
+    if (!needsFix()) return
+    if (tryCount > MAX_TRY) return
+    var cb = '__bsz_retry_' + Math.floor(Math.random() * 1e12)
+    var s = document.createElement('script')
+    var done = false
+    function cleanup() {
+      done = true
+      if (s.parentNode) s.parentNode.removeChild(s)
+    }
+    window[cb] = function (data) {
+      if (done) return
+      cleanup()
+      try {
+        for (var i = 0; i < IDS.length; i++) {
+          var el = document.getElementById('busuanzi_value_' + IDS[i])
+          if (el && data && data[IDS[i]] !== undefined) {
+            el.textContent = data[IDS[i]]
+          }
+        }
+      } catch (e) {}
+    }
+    s.src = '//busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb + '&t=' + Date.now()
+    s.async = true
+    s.onerror = s.onload = function () {
+      setTimeout(function () {
+        if (!done) cleanup()
+        if (needsFix()) setTimeout(function () { fallback(tryCount + 1) }, 500)
+      }, 1200)
+    }
+    document.head.appendChild(s)
+  }
+
+  function schedule() {
+    setTimeout(function () { fallback(1) }, TIMEOUT)
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', schedule)
+  } else {
+    schedule()
+  }
+  // Pjax 二次导航后重新兜底
+  document.addEventListener('pjax:complete', schedule)
+})()</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">Search</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  Loading Database</span></div><div class="local-search-input"><input placeholder="搜索文章..." type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>
